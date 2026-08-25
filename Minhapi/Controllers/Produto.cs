@@ -10,7 +10,7 @@ using Minhaapi.models;
 
 [ApiController]
 [Route("api/controller")]
-c
+
     //Get/api/produtos
     [HttpGet]
     public IActionResult GetALl()
@@ -73,5 +73,5 @@ public IActionResult Create(
 
     }
 
-}
+
        
