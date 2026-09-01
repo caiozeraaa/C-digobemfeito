@@ -1,3 +1,5 @@
+using Minhaapi.models;
+
 namespace Minhaapi.Repositories;
 
 public interface IProdutoRepository

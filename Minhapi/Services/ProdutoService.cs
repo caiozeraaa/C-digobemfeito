@@ -1,11 +1,12 @@
 using Minhaapi.models;
+using Minhaapi.Repositories;
 using Minhaapi.Services;
 
 public class ProdutoService : IProdutoService
 {
-    private readonly ProdutoRepository _repo;
+    private readonly IProdutoRepository _repo;
 
-    public ProdutoService(ProdutoRepository repo)
+    public ProdutoService(IProdutoRepository repo)
         => _repo = repo;
 
     public IEnumerable<Produto> GetAll()
@@ -33,10 +34,13 @@ public class ProdutoService : IProdutoService
         return p;
     }
 
-    public void Delete(int id)
+    public bool Delete(int id)
     {
         var produto = _repo.GetById(id);
-        if (produto != null)
-            _repo.Delete(id);
+        if (produto == null)
+            return false;
+
+        _repo.Delete(id);
+        return true;
     }
 }
