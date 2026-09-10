@@ -39,4 +39,12 @@ public class ProdutoRepository : IProdutoRepository
             _context.SaveChanges();
         }
     }
+    public void DecrementarEstoque(int produtoId, int quantidade)
+{
+    _context.Produtos
+        .Where(p => p.Id == produtoId)
+        .ExecuteUpdate(setters => setters
+            .SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
+}
+
 }
