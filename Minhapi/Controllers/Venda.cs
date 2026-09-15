@@ -10,10 +10,9 @@ public class VendaController : ControllerBase
 
     public VendaController(IVendaService service)
         => _service = service;
-
     [HttpGet]
-    public IActionResult GetAll()
-        => Ok(_service.GetAll());
+    public IActionResult GetAll([FromQuery] string? cliente = null)
+    => Ok(_service.GetAll(cliente));
 
     [HttpGet("{id}")]
     public IActionResult GetById(int id)

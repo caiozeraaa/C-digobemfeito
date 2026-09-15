@@ -12,32 +12,43 @@ public class VendaRepository : IVendaRepository
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' não configurada.");
     }
 
-    public IEnumerable<Venda> GetAll()
+  public IEnumerable<VendaDetalhada> GetAll(string? clienteNome = null)
+{
+    var lista = new List<VendaDetalhada>();
+    using var conn = new MySqlConnection(_connectionString);
+    conn.Open();
+
+    string sql = @"SELECT v.id, c.nome AS cliente_nome, p.nome AS produto_nome,
+                          v.quantidade, v.preco_unitario, v.valor_total, v.data_venda
+                   FROM vendas v
+                   JOIN clientes c ON v.cliente_id = c.id
+                   JOIN produtos p ON v.produto_id = p.id";
+
+    if (!string.IsNullOrWhiteSpace(clienteNome))
+        sql += " WHERE c.nome LIKE @ClienteNome";
+
+    using var cmd = new MySqlCommand(sql, conn);
+    if (!string.IsNullOrWhiteSpace(clienteNome))
+        cmd.Parameters.AddWithValue("@ClienteNome", $"%{clienteNome}%");
+
+    using var reader = cmd.ExecuteReader();
+    while (reader.Read())
     {
-        var lista = new List<Venda>();
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-
-        string sql = "SELECT id, cliente_id, produto_id, quantidade, preco_unitario, valor_total, data_venda FROM vendas";
-        using var cmd = new MySqlCommand(sql, conn);
-        using var reader = cmd.ExecuteReader();
-
-        while (reader.Read())
+        lista.Add(new VendaDetalhada
         {
-            lista.Add(new Venda
-            {
-                Id = reader.GetInt32("id"),
-                ClienteId = reader.GetInt32("cliente_id"),
-                ProdutoId = reader.GetInt32("produto_id"),
-                Quantidade = reader.GetInt32("quantidade"),
-                PrecoUnitario = reader.GetDecimal("preco_unitario"),
-                ValorTotal = reader.GetDecimal("valor_total"),
-                DataVenda = reader.GetDateTime("data_venda")
-            });
-        }
-
-        return lista;
+            Id = reader.GetInt32("id"),
+            ClienteNome = reader.GetString("cliente_nome"),
+            ProdutoNome = reader.GetString("produto_nome"),
+            Quantidade = reader.GetInt32("quantidade"),
+            PrecoUnitario = reader.GetDecimal("preco_unitario"),
+            ValorTotal = reader.GetDecimal("valor_total"),
+            DataVenda = reader.GetDateTime("data_venda")
+        });
     }
+
+    return lista;
+}
+
 
     public Venda? GetById(int id)
     {

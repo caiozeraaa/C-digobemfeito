@@ -14,9 +14,9 @@ public class VendaService : IVendaService
         _produtoRepo = produtoRepo;
         _clienteRepo = clienteRepo;
     }
+    public IEnumerable<VendaDetalhada> GetAll(string? clienteNome = null)
+    => _vendaRepo.GetAll(clienteNome);
 
-    public IEnumerable<Venda> GetAll()
-        => _vendaRepo.GetAll();
 
     public Venda? GetById(int id)
         => _vendaRepo.GetById(id);

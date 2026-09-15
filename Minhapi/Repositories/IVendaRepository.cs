@@ -4,7 +4,7 @@ namespace Minhaapi.Repositories;
 
 public interface IVendaRepository
 {
-    IEnumerable<Venda> GetAll();
+    IEnumerable<VendaDetalhada> GetAll(string? clienteNome = null);
     Venda? GetById(int id);
     void Add(Venda venda);
 }
