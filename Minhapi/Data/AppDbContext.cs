@@ -22,9 +22,9 @@ public class AppDbContext : DbContext
             entity.Property(p => p.Ativo).HasColumnName("ativo");
         });
 
-        // Cliente volta a ser mapeado aqui só pra o EF saber que a tabela
+        // cliente volta a ser mapeado aqui só pra o EF saber que a tabela
         // "clientes" já existe e como ela é — sem expor DbSet<Cliente>,
-        // porque quem lê/escreve Cliente continua sendo o ClienteRepository (SQL puro)
+        // pq quem le/escreve Cliente continua sendo o ClienteRepository (SQL puro)
         modelBuilder.Entity<Cliente>(entity =>
         {
             entity.ToTable("clientes");
@@ -33,6 +33,16 @@ public class AppDbContext : DbContext
             entity.Property(c => c.Email).HasColumnName("email");
             entity.Property(c => c.Cpf).HasColumnName("cpf");
             entity.Property(c => c.Ativo).HasColumnName("ativo");
+        });
+
+        modelBuilder.Entity<Funcionario>(entity =>
+        {
+            entity.ToTable("funcionario");
+            entity.Property(f => f.Id).HasColumnName("id");
+            entity.Property(f => f.Nome).HasColumnName("nome");
+            entity.Property(f => f.Descricao).HasColumnName("descricao");
+            entity.Property(f => f.Cpf).HasColumnName("cpf");
+            entity.Property(f => f.Ativo).HasColumnName("ativo");
         });
 
         modelBuilder.Entity<Venda>(entity =>
