@@ -8,7 +8,7 @@ public interface IFuncionarioRepository
     Funcionario? GetById(int id);
     void Add(Funcionario funcionario);
     void Update(Funcionario funcionario);
-    void Disable(int id);
+    void Delete(int id);
 }
 
 

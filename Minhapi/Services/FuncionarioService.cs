@@ -37,7 +37,7 @@ public class FuncionarioService : IFuncionarioService
         return funcionario;
     }
 
-    public bool Disable(int id)
+    public bool Delete(int id)
     {
         var funcionario = _repo.GetById(id);
         if (funcionario == null)

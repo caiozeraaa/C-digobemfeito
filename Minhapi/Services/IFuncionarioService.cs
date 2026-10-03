@@ -8,7 +8,7 @@ namespace Minhaapi.Services
         Funcionario? GetById (int id);
         Funcionario Create(Funcionario funcionario);
         Funcionario? Update (int id, Funcionario funcionario);
-        bool Disable (int id);
+        bool Delete (int id);
         
     }
 }

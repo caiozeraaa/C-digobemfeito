@@ -28,7 +28,7 @@ public class FuncionarioRepository : IFuncionarioRepository
             {
                 Id = reader.GetInt32("id"),
                 Nome = reader.GetString("nome"),
-                Descricao = reader.GetString("email"),
+                Descricao = reader.GetString("descricao"),
                 Cpf = reader.IsDBNull(reader.GetOrdinal("cpf")) ? null : reader.GetString("cpf"),
                 Ativo = reader.GetBoolean("ativo")
             });
@@ -53,7 +53,7 @@ public class FuncionarioRepository : IFuncionarioRepository
         {
             Id = reader.GetInt32("id"),
             Nome = reader.GetString("nome"),
-            Descricao = reader.GetString("email"),
+            Descricao = reader.GetString("descricao"),
             Cpf = reader.IsDBNull(reader.GetOrdinal("cpf")) ? null : reader.GetString("cpf"),
             Ativo = reader.GetBoolean("ativo")
         };
@@ -97,7 +97,7 @@ public class FuncionarioRepository : IFuncionarioRepository
         cmd.ExecuteNonQuery();
     }
 
-    public void Disable(int id)
+    public void Delete(int id)
     {
         using var conn = new MySqlConnection(_connectionString);
         conn.Open();
