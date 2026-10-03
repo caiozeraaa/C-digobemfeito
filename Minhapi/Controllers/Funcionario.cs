@@ -55,10 +55,10 @@ public class FuncionarioController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    public IActionResult Disable(int id)
     {
-        var deletado = _service.Delete(id);
-        if (!deletado) return NotFound();
+        var desativado = _service.Disable(id);
+        if (!desativado) return NotFound();
         return NoContent();
     }
 }

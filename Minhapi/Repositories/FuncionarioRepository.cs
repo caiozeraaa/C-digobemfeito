@@ -97,7 +97,7 @@ public class FuncionarioRepository : IFuncionarioRepository
         cmd.ExecuteNonQuery();
     }
 
-    public void Delete(int id)
+    public void Disable(int id)
     {
         using var conn = new MySqlConnection(_connectionString);
         conn.Open();
