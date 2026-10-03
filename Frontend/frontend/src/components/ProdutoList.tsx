@@ -1,29 +1,76 @@
-import { Produto } from '../types/Produto'
+import './ProdutoList.css'
+import type { Produto } from '../types/Produto'
 
-// Dados que o componente PAI precisa fornecer
 interface Props {
   produtos: Produto[]
   loading: boolean
+  onAtualizarLista: () => void
 }
 
-function ProdutoList({ produtos, loading }: Props) {
-
-  if (loading)
-    return <p>Carregando...</p>
-
-  if (produtos.length === 0)
-    return <p>Nenhum produto cadastrado ainda.</p>
+function ProdutoList({ produtos, loading, onAtualizarLista }: Props) {
+  const handleExcluir = async (id: number) => {
+    if (!confirm('Deseja realmente excluir este produto?')) return
+    
+    try {
+      await fetch(`http://localhost:3000/produtos/${id}`, { method: 'DELETE' })
+      onAtualizarLista()
+    } catch {
+      alert('Erro ao excluir produto.')
+    }
+  }
 
   return (
-    <ul>
-      {produtos.map(p => (
-        <li key={p.id}>
-          <strong>{p.nome}</strong>
-          {' — '}
-          R$ {p.preco.toFixed(2)}
-        </li>
-      ))}
-    </ul>
+    <section>
+      <div className="lista-header">
+        <h2>
+          📋 Produtos Cadastrados
+          <span className="lista-count">{produtos.length}</span>
+        </h2>
+      </div>
+
+      {loading ? (
+        <div className="lista-produtos lista-loading">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="skeleton skeleton-card" />
+          ))}
+        </div>
+      ) : produtos.length === 0 ? (
+        <div className="lista-vazia">
+          <div className="lista-vazia-icon">📭</div>
+          <h3>Nenhum produto cadastrado</h3>
+          <p>Preencha o formulário acima para adicionar seu primeiro produto.</p>
+        </div>
+      ) : (
+        <ul className="lista-produtos">
+          {produtos.map((produto) => (
+            <li key={produto.id} className="produto-item">
+              <div className="produto-nome">{produto.nome}</div>
+              
+              <div className="produto-footer">
+                <div className="produto-info">
+                  <div className="produto-preco">
+                    R$ {Number(produto.preco).toFixed(2)}
+                  </div>
+                  <div className="produto-estoque">
+                    {produto.estoque} {produto.estoque === 1 ? 'unidade' : 'unidades'}
+                  </div>
+                </div>
+                
+                <div className="produto-actions">
+                  <button
+                    className="btn btn-perigo btn-icon btn-sm"
+                    title="Excluir produto"
+                    onClick={() => handleExcluir(produto.id)}
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

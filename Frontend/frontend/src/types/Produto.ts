@@ -1,7 +1,8 @@
 export interface Produto {
-    Id: number;
-    Nome: string;
-    Preco: number
-    Estoque: number;
-    Ativo: boolean;
+    id: number;
+    nome: string;
+    preco: number;
+    estoque: number;
+    ativo: boolean;
 }
+export type NovoProduto = Omit<Produto, 'id'>
