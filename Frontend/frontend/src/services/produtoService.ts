@@ -11,5 +11,9 @@ export const produtoService = {
     criar : async (p: NovoProduto): Promise<Produto> => {
         const { data } = await api.post('/produtos', p)
         return data
+    },
+
+    excluir : async (id: number): Promise<void> => {
+        await api.delete(`/produtos/${id}`)
     }
 }

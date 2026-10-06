@@ -48,12 +48,8 @@ function ProdutoForm({ onAtualizarLista }: Props) {
         Cadastrar Produto
       </h2>
 
-      {erro && (
-        <div className="mensagem mensagem-erro">⚠️ {erro}</div>
-      )}
-      {sucesso && (
-        <div className="mensagem mensagem-sucesso">✅ {sucesso}</div>
-      )}
+      {erro && <div className="mensagem mensagem-erro">⚠️ {erro}</div>}
+      {sucesso && <div className="mensagem mensagem-sucesso">✅ {sucesso}</div>}
 
       <div className="form-grid" style={{ marginTop: '1.5rem' }}>
         <div className="campo">
