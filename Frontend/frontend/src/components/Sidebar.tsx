@@ -8,6 +8,10 @@ function Sidebar() {
         <h2>MinhaApp</h2>
       </div>
       <nav className="sidebar-nav">
+        <NavLink to="/vendas" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}>
+          <span className="sidebar-link-icon">💰</span>
+          Vendas
+        </NavLink>
         <NavLink to="/produtos" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}>
           <span className="sidebar-link-icon">📦</span>
           Produtos

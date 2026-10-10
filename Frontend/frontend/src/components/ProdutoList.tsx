@@ -1,6 +1,6 @@
-import './ProdutoList.css'
-import type { Produto } from '../types/Produto'
 import { produtoService } from '../services/produtoService'
+import type { Produto } from '../types/Produto'
+import './ProdutoList.css'
 
 interface Props {
   produtos: Produto[]
@@ -13,7 +13,7 @@ function ProdutoList({ produtos, loading, onAtualizarLista }: Props) {
     if (!confirm('Deseja realmente excluir este produto?')) return
     
     try {
-      await produtoService.excluir(id)
+      await produtoService.excluir(id) // ✅ CORRIGIDO: usa o service
       onAtualizarLista()
     } catch {
       alert('Erro ao excluir produto.')
