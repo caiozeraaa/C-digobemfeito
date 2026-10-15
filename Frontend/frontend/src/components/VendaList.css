@@ -1,186 +1,55 @@
-.venda-list-section {
-  animation: fadeInPage 0.5s ease-out 0.1s backwards;
-}
-
-.lista-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-}
-
-.lista-header h2 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.lista-count {
-  background: var(--accent-light);
-  color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-/* Tabela Moderna */
-.tabela-container {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden; /* Para respeitar o border-radius */
-  box-shadow: var(--shadow-sm);
-}
-
-.tabela-vendas {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9375rem;
-}
-
-.tabela-vendas th {
-  background: var(--bg-input);
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 1rem 1.5rem;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-
-.tabela-vendas td {
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-  transition: background-color var(--transition);
-}
-
-.tabela-vendas tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.tabela-vendas tbody tr:hover td {
-  background-color: rgba(99, 102, 241, 0.03); /* Leve destaque no hover */
-}
-
-/* Estilização das Colunas */
-.col-id {
-  color: var(--text-muted);
-  font-family: monospace;
-  font-size: 0.875rem;
-}
-
-.col-cliente {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.col-produto {
-  color: var(--text-muted);
-}
-
-.col-qtd {
+/* Coluna de Ações */
+.col-acoes {
   text-align: center;
+  width: 120px;
 }
 
-.badge-qtd {
-  display: inline-flex;
+.acoes-container {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 1rem;
+  transition: all var(--transition);
   background: var(--bg-input);
   color: var(--text);
-  font-weight: 700;
-  font-size: 0.8125rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--border);
 }
 
-.col-valor {
-  font-weight: 800;
-  color: var(--success);
-  font-size: 1rem;
-  letter-spacing: -0.02em;
+.btn-icon:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
-.col-data {
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  white-space: nowrap;
+.btn-icon:active {
+  transform: scale(0.95);
 }
 
-/* Estado Vazio Impecável */
-.lista-vazia {
-  text-align: center;
-  padding: 4rem 2rem;
-  background: var(--bg-card);
-  border: 2px dashed var(--border);
-  border-radius: var(--radius-lg);
-  color: var(--text-muted);
+.btn-editar:hover {
+  background: var(--accent-light);
+  color: var(--accent);
 }
 
-.lista-vazia-icon {
-  font-size: 3.5rem;
-  margin-bottom: 1rem;
-  opacity: 0.6;
-  filter: grayscale(1);
+.btn-excluir:hover {
+  background: var(--error-bg);
+  color: var(--error);
 }
 
-.lista-vazia h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 0.5rem;
+/* Destaque visual quando está editando */
+.form-card.venda-form.modo-edicao {
+  border-top-color: var(--warning);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1), var(--shadow);
 }
 
-.lista-vazia p {
-  font-size: 0.9375rem;
-  max-width: 400px;
-  margin: 0 auto;
-  line-height: 1.5;
-}
-
-/* Loading Skeleton */
-.lista-loading {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.skeleton {
-  background: linear-gradient(90deg, var(--bg-input) 25%, var(--border) 50%, var(--bg-input) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: var(--radius);
-  height: 60px;
-}
-
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* Responsividade da Tabela */
-@media (max-width: 768px) {
-  .tabela-container {
-    overflow-x: auto;
-    border-radius: var(--radius);
-  }
-  
-  .tabela-vendas {
-    min-width: 600px; /* Garante que a tabela não esmague no mobile */
-  }
-  
-  .tabela-vendas th, .tabela-vendas td {
-    padding: 1rem;
-  }
+.form-card.venda-form.modo-edicao .form-title {
+  color: var(--warning);
 }
