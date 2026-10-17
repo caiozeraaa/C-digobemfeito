@@ -8,17 +8,17 @@ public class VendaController : ControllerBase
 {
     private readonly IVendaService _service;
 
-    public VendaController(IVendaService service)
-        => _service = service;
+    public VendaController(IVendaService service) => _service = service;
+
     [HttpGet]
     public IActionResult GetAll([FromQuery] string? cliente = null)
-    => Ok(_service.GetAll(cliente));
+        => Ok(_service.GetAll(cliente));
 
     [HttpGet("{id}")]
     public IActionResult GetById(int id)
     {
         var venda = _service.GetById(id);
-        if (venda == null) return NotFound();
+        if (venda == null) return NotFound("Venda não encontrada.");
         return Ok(venda);
     }
 
@@ -30,13 +30,33 @@ public class VendaController : ControllerBase
             var venda = _service.Create(request.ClienteId, request.ProdutoId, request.Quantidade);
             return CreatedAtAction(nameof(GetById), new { id = venda.Id }, venda);
         }
-        catch (KeyNotFoundException ex)
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+    }
+
+    // ✅ NOVO: PUT
+    [HttpPut("{id}")]
+    public IActionResult Update(int id, [FromBody] CriarVendaRequest request)
+    {
+        try
         {
-            return NotFound(ex.Message);
+            var venda = _service.Update(id, request.ClienteId, request.ProdutoId, request.Quantidade);
+            return Ok(venda);
         }
-        catch (ArgumentException ex)
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+    }
+
+    // ✅ NOVO: DELETE
+    [HttpDelete("{id}")]
+    public IActionResult Delete(int id)
+    {
+        try
         {
-            return BadRequest(ex.Message);
+            _service.Delete(id);
+            return NoContent(); // 204 No Content é o padrão REST para delete bem-sucedido
         }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (Exception ex) { return BadRequest(ex.Message); }
     }
 }

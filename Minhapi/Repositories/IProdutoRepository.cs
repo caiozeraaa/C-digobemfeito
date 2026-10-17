@@ -6,9 +6,9 @@ public interface IProdutoRepository
 {
     IEnumerable<Produto> GetAll();
     Produto? GetById(int id);
-    void Add(Produto produto);
-    void Update(Produto produto);
+    void Add(Produto p);
+    void Update(Produto p);
     void Delete(int id);
     void DecrementarEstoque(int produtoId, int quantidade);
-
+    void IncrementarEstoque(int produtoId, int quantidade); 
 }

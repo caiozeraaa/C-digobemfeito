@@ -1,11 +1,11 @@
-// Interface para o POST (o que enviamos)
+// O que enviamos no POST/PUT
 export interface CriarVendaDTO {
   clienteId: number
   produtoId: number
   quantidade: number
 }
 
-// Interface para o POST (o que recebemos de volta)
+// O que recebemos do POST (com IDs numéricos)
 export interface VendaCriada {
   id: number
   clienteId: number
@@ -16,10 +16,12 @@ export interface VendaCriada {
   dataVenda: string
 }
 
-// Interface para o GET (lista detalhada com nomes)
+// O que recebemos do GET (lista detalhada com nomes E IDs)
 export interface VendaDetalhada {
   id: number
+  clienteId: number      // ✅ ADICIONADO (permite editar)
   clienteNome: string
+  produtoId: number      // ✅ ADICIONADO (permite editar)
   produtoNome: string
   quantidade: number
   precoUnitario: number

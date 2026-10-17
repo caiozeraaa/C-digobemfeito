@@ -39,12 +39,21 @@ public class ProdutoRepository : IProdutoRepository
             _context.SaveChanges();
         }
     }
-    public void DecrementarEstoque(int produtoId, int quantidade)
-{
-    _context.Produtos
-        .Where(p => p.Id == produtoId)
-        .ExecuteUpdate(setters => setters
-            .SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
-}
 
+    public void DecrementarEstoque(int produtoId, int quantidade)
+    {
+        _context.Produtos
+            .Where(p => p.Id == produtoId)
+            .ExecuteUpdate(setters => setters
+                .SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
+    }
+
+    // ✅ NOVO: Mesmo padrão do DecrementarEstoque, mas somando
+    public void IncrementarEstoque(int produtoId, int quantidade)
+    {
+        _context.Produtos
+            .Where(p => p.Id == produtoId)
+            .ExecuteUpdate(setters => setters
+                .SetProperty(p => p.Estoque, p => p.Estoque + quantidade));
+    }
 }

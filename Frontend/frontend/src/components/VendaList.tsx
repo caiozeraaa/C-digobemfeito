@@ -4,9 +4,11 @@ import './VendaList.css'
 interface Props {
   vendas: VendaDetalhada[]
   loading: boolean
+  onEditar: (venda: VendaDetalhada) => void
+  onExcluir: (id: number) => void
 }
 
-function VendaList({ vendas, loading }: Props) {
+function VendaList({ vendas, loading, onEditar, onExcluir }: Props) {
   const formatarData = (dataString: string) => {
     const data = new Date(dataString)
     return data.toLocaleDateString('pt-BR', { 
@@ -30,7 +32,7 @@ function VendaList({ vendas, loading }: Props) {
   if (vendas.length === 0) {
     return (
       <div className="lista-vazia">
-        <div className="lista-vazia-icon">🛒</div>
+        <div className="lista-vazia-icon"></div>
         <h3>Nenhuma venda registrada ainda</h3>
         <p>Use o formulário acima para registrar sua primeira venda. O histórico aparecerá aqui automaticamente.</p>
       </div>
@@ -40,7 +42,7 @@ function VendaList({ vendas, loading }: Props) {
   return (
     <section className="venda-list-section">
       <div className="lista-header">
-        <h2> Histórico de Vendas</h2>
+        <h2>📜 Histórico de Vendas</h2>
         <span className="lista-count">
           {vendas.length} {vendas.length === 1 ? 'venda' : 'vendas'}
         </span>
@@ -56,6 +58,7 @@ function VendaList({ vendas, loading }: Props) {
               <th className="col-qtd">Qtd</th>
               <th>Valor Total</th>
               <th>Data</th>
+              <th className="col-acoes">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -69,6 +72,24 @@ function VendaList({ vendas, loading }: Props) {
                 </td>
                 <td className="col-valor">R$ {venda.valorTotal.toFixed(2)}</td>
                 <td className="col-data">{formatarData(venda.dataVenda)}</td>
+                <td className="col-acoes">
+                  <div className="acoes-container">
+                    <button
+                      className="btn-icon btn-editar"
+                      title="Editar venda"
+                      onClick={() => onEditar(venda)}
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      className="btn-icon btn-excluir"
+                      title="Excluir venda"
+                      onClick={() => onExcluir(venda.id)}
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

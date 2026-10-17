@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import axios, { isAxiosError } from 'axios'
+import { isAxiosError } from 'axios'
 import { vendaService } from '../services/vendaService'
 import { clienteService } from '../services/clienteService'
 import { produtoService } from '../services/produtoService'
@@ -43,7 +43,7 @@ function VendaForm({ onVendaConcluida, vendaEditando, onCancelarEdicao }: Props)
     carregarDados()
   }, [])
 
-  // Quando uma venda é selecionada para edição, preenche o formulário
+  // Preenche formulário quando uma venda é selecionada para edição
   useEffect(() => {
     if (vendaEditando) {
       setClienteId(vendaEditando.clienteId.toString())
@@ -51,8 +51,6 @@ function VendaForm({ onVendaConcluida, vendaEditando, onCancelarEdicao }: Props)
       setQuantidade(vendaEditando.quantidade.toString())
       setErro(null)
       setSucesso(null)
-      
-      // Rola a página até o formulário
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }, [vendaEditando])
@@ -84,16 +82,13 @@ function VendaForm({ onVendaConcluida, vendaEditando, onCancelarEdicao }: Props)
 
       let vendaProcessada
       if (vendaEditando) {
-        // Modo edição
         vendaProcessada = await vendaService.editarVenda(vendaEditando.id, dadosVenda)
         setSucesso(`✅ Venda #${vendaEditando.id.toString().padStart(4, '0')} atualizada! Novo valor: R$ ${vendaProcessada.valorTotal.toFixed(2)}`)
       } else {
-        // Modo criação
         vendaProcessada = await vendaService.realizarVenda(dadosVenda)
         setSucesso(`✅ Venda realizada com sucesso! Valor total: R$ ${vendaProcessada.valorTotal.toFixed(2)}`)
       }
 
-      // Limpa formulário e estado de edição
       setClienteId('')
       setProdutoId('')
       setQuantidade('')
@@ -111,10 +106,10 @@ function VendaForm({ onVendaConcluida, vendaEditando, onCancelarEdicao }: Props)
         } else if (error.request) {
           setErro('❌ Erro de conexão com o servidor.')
         } else {
-          setErro(` ${error.message}`)
+          setErro(`❌ ${error.message}`)
         }
       } else {
-        setErro('❌ Erro desconhecido ao processar venda.')
+        setErro(' Erro desconhecido ao processar venda.')
       }
     } finally {
       setLoading(false)
@@ -198,27 +193,14 @@ function VendaForm({ onVendaConcluida, vendaEditando, onCancelarEdicao }: Props)
           {loading ? 'Processando...' : vendaEditando ? '💾 Atualizar Venda' : '✅ Confirmar Venda'}
         </button>
         
-        {vendaEditando && (
-          <button
-            type="button"
-            className="btn btn-secundario"
-            onClick={handleCancelar}
-            disabled={loading}
-          >
-            ❌ Cancelar Edição
-          </button>
-        )}
-        
-        {!vendaEditando && (
-          <button
-            type="button"
-            className="btn btn-secundario"
-            onClick={handleCancelar}
-            disabled={loading}
-          >
-            🗑️ Limpar
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn btn-secundario"
+          onClick={handleCancelar}
+          disabled={loading}
+        >
+          {vendaEditando ? ' Cancelar Edição' : '🗑️ Limpar'}
+        </button>
       </div>
     </form>
   )

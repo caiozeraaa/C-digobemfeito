@@ -16,7 +16,8 @@ builder.Services.AddScoped<IVendaRepository, VendaRepository>();
 builder.Services.AddScoped<IVendaService, VendaService>();
 builder.Services.AddScoped<IFuncionarioRepository, FuncionarioRepository>();
 builder.Services.AddScoped<IFuncionarioService, FuncionarioService>();
-
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' não configurada.");
@@ -41,8 +42,25 @@ builder.Services.AddCors(options =>
         policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
               .AllowAnyMethod());
+    
 });
-   
+
+builder.Services
+  .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+  .AddJwtBearer(opt => {
+    opt.TokenValidationParameters = new TokenValidationParameters {
+      ValidateIssuerSigningKey = true,
+      IssuerSigningKey = new SymmetricSecurityKey(
+    Encoding.UTF8.GetBytes(jwtKey)),
+      ValidateIssuer   = true,
+      ValidIssuer      = builder.Configuration["Jwt:Issuer"],
+      ValidateAudience = true,
+      ValidAudience    = builder.Configuration["Jwt:Audience"],
+      ValidateLifetime = true
+    };
+    });
+
+var jwtKey = builder.Configuration["Jwt:Key"]!;   
 var app = builder.Build();
 
 
@@ -54,6 +72,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("FrontendPolicy");
+app.UseAuthentication();  // 1º quem é você?
+app.UseAuthorization();   // 2º você pode entrar?
 app.MapControllers();
 app.Run();
 
