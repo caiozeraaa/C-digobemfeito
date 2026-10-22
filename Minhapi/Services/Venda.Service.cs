@@ -1,3 +1,4 @@
+using System.Transactions; // ✅ ADICIONADO: Para transações distribuídas (EF Core + Dapper)
 using Minhaapi.models;
 using Minhaapi.Repositories;
 using Minhaapi.Services;
@@ -42,12 +43,15 @@ public class VendaService : IVendaService
             DataVenda = DateTime.Now
         };
 
+        // Transação garante que, se falhar ao salvar a venda, o estoque não é descontado
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
         _produtoRepo.DecrementarEstoque(produtoId, quantidade);
         _vendaRepo.Add(venda);
+        scope.Complete(); // ✅ Confirma a transação
+
         return venda;
     }
 
-    // ✅ NOVO: Atualizar Venda com reversão de estoque
     public Venda Update(int id, int clienteId, int produtoId, int quantidade)
     {
         if (quantidade <= 0) throw new ArgumentException("A quantidade deve ser maior que zero.");
@@ -60,21 +64,31 @@ public class VendaService : IVendaService
         var produtoNovo = _produtoRepo.GetById(produtoId) ?? throw new KeyNotFoundException("Produto não encontrado.");
         if (!produtoNovo.Ativo) throw new ArgumentException("Produto inativo não pode ser vendido.");
 
-        // 1. Devolver a quantidade antiga ao produto antigo
-        _produtoRepo.IncrementarEstoque(vendaAntiga.ProdutoId, vendaAntiga.Quantidade);
-
-        // 2. Validar se o produto novo tem estoque para a NOVA quantidade
-        if (produtoNovo.Estoque < quantidade)
+        // ✅ CORREÇÃO DO BUG: Cálculo líquido do estoque necessário
+        int estoqueNecessario = quantidade;
+        if (vendaAntiga.ProdutoId == produtoId)
         {
-            // Se falhar, precisamos reverter a devolução do passo 1 para não corromper o banco
-            _produtoRepo.DecrementarEstoque(vendaAntiga.ProdutoId, vendaAntiga.Quantidade);
+            // Se for o mesmo produto, só precisamos da diferença líquida
+            estoqueNecessario = quantidade - vendaAntiga.Quantidade;
+        }
+
+        if (produtoNovo.Estoque < estoqueNecessario)
+        {
             throw new ArgumentException("Estoque insuficiente para a nova quantidade informada.");
         }
 
-        // 3. Descontar a nova quantidade do produto novo
-        _produtoRepo.DecrementarEstoque(produtoId, quantidade);
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-        // 4. Recalcular valores (Backend é a fonte da verdade)
+        // 1. Se mudou de produto, devolve ao antigo
+        if (vendaAntiga.ProdutoId != produtoId)
+        {
+            _produtoRepo.IncrementarEstoque(vendaAntiga.ProdutoId, vendaAntiga.Quantidade);
+        }
+
+        // 2. Desconta a quantidade líquida do produto novo (ou do mesmo produto)
+        _produtoRepo.DecrementarEstoque(produtoId, estoqueNecessario);
+
+        // 3. Atualiza a venda
         var vendaAtualizada = new Venda
         {
             Id = id,
@@ -83,21 +97,27 @@ public class VendaService : IVendaService
             Quantidade = quantidade,
             PrecoUnitario = produtoNovo.Preco,
             ValorTotal = produtoNovo.Preco * quantidade,
-            DataVenda = vendaAntiga.DataVenda // Mantém a data original da venda
+            DataVenda = vendaAntiga.DataVenda
         };
 
         _vendaRepo.Update(vendaAtualizada);
+        scope.Complete(); // ✅ Confirma a transação
+
         return vendaAtualizada;
     }
 
-    // ✅ NOVO: Excluir Venda com devolução de estoque
     public void Delete(int id)
     {
         var venda = _vendaRepo.GetById(id) ?? throw new KeyNotFoundException("Venda não encontrada.");
         
-        // Devolve a quantidade ao estoque do produto
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        
+        // Devolve a quantidade ao estoque
         _produtoRepo.IncrementarEstoque(venda.ProdutoId, venda.Quantidade);
         
+        // Exclui a venda
         _vendaRepo.Delete(id);
+        
+        scope.Complete(); // ✅ Confirma a transação
     }
 }

@@ -1,15 +1,16 @@
-using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore; // Pode manter se houver outros usos, mas o essencial é o MySqlConnector
 using Minhaapi.Data;
 using Minhaapi.models;
 using Minhaapi.Repositories;
-using MySql.Data.MySqlClient;
+using MySqlConnector; // ✅ CORREÇÃO 1: Pacote correto usado no resto do projeto
 
 public class UsuarioRepository : IUsuarioRepository
 {
     private readonly string _cs;
 
     public UsuarioRepository(IConfiguration config)
-        => _cs = config.GetConnectionString("Default")!;
+        // ✅ CORREÇÃO 2: Nome exato da connection string no appsettings.json
+        => _cs = config.GetConnectionString("DefaultConnection")!;
 
     public Usuario? BuscarPorEmail(string email)
     {
