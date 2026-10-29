@@ -24,13 +24,8 @@ function VendasPage() {
     }
   }
 
-  const handleEditar = (venda: VendaDetalhada) => {
-    setVendaEditando(venda)
-  }
-
-  const handleCancelarEdicao = () => {
-    setVendaEditando(null)
-  }
+  const handleEditar = (venda: VendaDetalhada) => setVendaEditando(venda)
+  const handleCancelarEdicao = () => setVendaEditando(null)
 
   const handleExcluir = async (id: number) => {
     if (!confirm(`Deseja realmente excluir a venda #${id.toString().padStart(4, '0')}?`)) return
@@ -39,14 +34,13 @@ function VendasPage() {
       await vendaService.excluirVenda(id)
       carregarVendas()
     } catch (error: any) {
-      const msg = error.response?.data || 'Erro ao excluir venda.'
+      // ✅ CORREÇÃO: Extrai a mensagem corretamente
+      const msg = error.response?.data?.message || error.response?.data || 'Erro ao excluir venda.'
       alert(msg)
     }
   }
 
-  useEffect(() => {
-    carregarVendas()
-  }, [])
+  useEffect(() => { carregarVendas() }, [])
 
   return (
     <div className="page-container">
@@ -59,9 +53,7 @@ function VendasPage() {
       </header>
 
       <div className="page-content">
-        {erro && (
-          <div className="mensagem mensagem-erro">⚠️ {erro}</div>
-        )}
+        {erro && <div className="mensagem mensagem-erro">⚠️ {erro}</div>}
 
         <VendaForm 
           onVendaConcluida={carregarVendas}

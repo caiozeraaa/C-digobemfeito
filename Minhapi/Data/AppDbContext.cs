@@ -9,6 +9,9 @@ public class AppDbContext : DbContext
 
     public DbSet<Produto> Produtos => Set<Produto>();
     public DbSet<Venda> Vendas => Set<Venda>();
+    
+    // ✅ ADICIONADO: Para o EF Core saber que esta entidade existe
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,9 +25,6 @@ public class AppDbContext : DbContext
             entity.Property(p => p.Ativo).HasColumnName("ativo");
         });
 
-        // cliente volta a ser mapeado aqui só pra o EF saber que a tabela
-        // "clientes" já existe e como ela é — sem expor DbSet<Cliente>,
-        // pq quem le/escreve Cliente continua sendo o ClienteRepository (SQL puro)
         modelBuilder.Entity<Cliente>(entity =>
         {
             entity.ToTable("clientes");
@@ -65,6 +65,17 @@ public class AppDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(v => v.ProdutoId)
                   .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ✅ ADICIONADO: Mapeamento da tabela de usuários para o EF Core gerar a migration
+        modelBuilder.Entity<Usuario>(entity =>
+        {
+            entity.ToTable("usuarios");
+            entity.Property(u => u.Id).HasColumnName("id");
+            entity.Property(u => u.Nome).HasColumnName("nome").HasMaxLength(100).IsRequired();
+            entity.Property(u => u.Email).HasColumnName("email").HasMaxLength(100).IsRequired();
+            entity.Property(u => u.SenhaHash).HasColumnName("senha_hash").HasMaxLength(255).IsRequired();
+            entity.Property(u => u.Ativo).HasColumnName("ativo").HasDefaultValue(true);
         });
     }
 }

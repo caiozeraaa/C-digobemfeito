@@ -1,11 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Services;
 
-namespace Minhaapi.Controllers; // ✅ Adicione o namespace se ainda não tiver
-
 [ApiController]
 [Route("api/venda")]
+[Authorize] // ✅ Protege TODAS as rotas desta classe
 public class VendaController : ControllerBase
 {
     private readonly IVendaService _service;
@@ -20,11 +20,12 @@ public class VendaController : ControllerBase
     public IActionResult GetById(int id)
     {
         var venda = _service.GetById(id);
-        if (venda == null) return NotFound(new { message = "Venda não encontrada." });
+        if (venda == null) return NotFound("Venda não encontrada.");
         return Ok(venda);
     }
 
     [HttpPost]
+    // ✅ REMOVIDO: [AllowAnonymous]. Agora a criação de vendas também exige autenticação.
     public IActionResult Create([FromBody] CriarVendaRequest request)
     {
         try
@@ -32,8 +33,8 @@ public class VendaController : ControllerBase
             var venda = _service.Create(request.ClienteId, request.ProdutoId, request.Quantidade);
             return CreatedAtAction(nameof(GetById), new { id = venda.Id }, venda);
         }
-        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
-        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
     }
 
     [HttpPut("{id}")]
@@ -44,8 +45,8 @@ public class VendaController : ControllerBase
             var venda = _service.Update(id, request.ClienteId, request.ProdutoId, request.Quantidade);
             return Ok(venda);
         }
-        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
-        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
     }
 
     [HttpDelete("{id}")]
@@ -54,14 +55,11 @@ public class VendaController : ControllerBase
         try
         {
             _service.Delete(id);
-            return NoContent(); // 204 No Content é o padrão REST para exclusão bem-sucedida
+            return NoContent();
         }
         catch (KeyNotFoundException ex) 
         { 
-            return NotFound(new { message = ex.Message }); 
+            return NotFound(ex.Message); 
         }
-        // ✅ CORREÇÃO APLICADA: Removido o catch (Exception ex). 
-        // Se o banco cair ou der erro de transação, o ASP.NET retornará automaticamente um 500 Internal Server Error, 
-        // que é o comportamento seguro e correto, sem expor detalhes do servidor.
     }
 }

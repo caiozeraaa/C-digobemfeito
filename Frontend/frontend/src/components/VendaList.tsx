@@ -24,7 +24,7 @@ function VendaList({ vendas, loading, onEditar, onExcluir }: Props) {
   if (loading) {
     return (
       <div className="lista-loading">
-        {[1, 2, 3, 4].map(i => <div key={i} className="skeleton" />)}
+        {[1, 2, 3].map(i => <div key={i} className="skeleton" />)}
       </div>
     )
   }
@@ -32,7 +32,7 @@ function VendaList({ vendas, loading, onEditar, onExcluir }: Props) {
   if (vendas.length === 0) {
     return (
       <div className="lista-vazia">
-        <div className="lista-vazia-icon"></div>
+        <div className="lista-vazia-icon">📭</div>
         <h3>Nenhuma venda registrada ainda</h3>
         <p>Use o formulário acima para registrar sua primeira venda. O histórico aparecerá aqui automaticamente.</p>
       </div>
@@ -48,52 +48,55 @@ function VendaList({ vendas, loading, onEditar, onExcluir }: Props) {
         </span>
       </div>
 
-      <div className="tabela-container">
-        <table className="tabela-vendas">
-          <thead>
-            <tr>
-              <th className="col-id">ID</th>
-              <th className="col-cliente">Cliente</th>
-              <th className="col-produto">Produto</th>
-              <th className="col-qtd">Qtd</th>
-              <th>Valor Total</th>
-              <th>Data</th>
-              <th className="col-acoes">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {vendas.map(venda => (
-              <tr key={venda.id}>
-                <td className="col-id">#{venda.id.toString().padStart(4, '0')}</td>
-                <td className="col-cliente">{venda.clienteNome}</td>
-                <td className="col-produto">{venda.produtoNome}</td>
-                <td className="col-qtd">
-                  <span className="badge-qtd">{venda.quantidade}</span>
-                </td>
-                <td className="col-valor">R$ {venda.valorTotal.toFixed(2)}</td>
-                <td className="col-data">{formatarData(venda.dataVenda)}</td>
-                <td className="col-acoes">
-                  <div className="acoes-container">
-                    <button
-                      className="btn-icon btn-editar"
-                      title="Editar venda"
-                      onClick={() => onEditar(venda)}
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      className="btn-icon btn-excluir"
-                      title="Excluir venda"
-                      onClick={() => onExcluir(venda.id)}
-                    >
-                      🗑️
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="vendas-grid">
+        {vendas.map(venda => (
+          <div key={venda.id} className="venda-card">
+            {/* Cabeçalho do card */}
+            <div className="venda-card-header">
+              <span className="venda-id">#{venda.id.toString().padStart(4, '0')}</span>
+              <div className="venda-data">
+                <div>{formatarData(venda.dataVenda)}</div>
+              </div>
+            </div>
+
+            {/* Informações do cliente */}
+            <div className="venda-info-group">
+              <div className="venda-label">Cliente</div>
+              <div className="venda-cliente">👤 {venda.clienteNome}</div>
+            </div>
+
+            {/* Informações do produto */}
+            <div className="venda-info-group">
+              <div className="venda-label">Produto</div>
+              <div className="venda-produto">📦 {venda.produtoNome}</div>
+              <div className="venda-quantidade">
+                📊 {venda.quantidade} {venda.quantidade === 1 ? 'unidade' : 'unidades'}
+              </div>
+            </div>
+
+            {/* Valor total em destaque */}
+            <div className="venda-valor-container">
+              <div className="venda-valor-label">Valor Total</div>
+              <div className="venda-valor">R$ {venda.valorTotal.toFixed(2)}</div>
+            </div>
+
+            {/* Botões de ação */}
+            <div className="venda-actions">
+              <button
+                className="btn-action btn-editar"
+                onClick={() => onEditar(venda)}
+              >
+                ✏️ Editar
+              </button>
+              <button
+                className="btn-action btn-excluir"
+                onClick={() => onExcluir(venda.id)}
+              >
+                🗑️ Excluir
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   )
