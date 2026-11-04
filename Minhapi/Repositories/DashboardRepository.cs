@@ -4,9 +4,9 @@ using MySqlConnector;// mesmo using dos outros repositories
 
 public class DashboardRepository : IDashboardRepository
 {
-    private readonly string _cs;
+   private readonly string _cs;
     public DashboardRepository(IConfiguration config)
-        => _cs = config.GetConnectionString("Default")!;
+        => _cs = config.GetConnectionString("DefaultConnection")!; // ✅ CORRIGIDO
 
     public DashboardResumo ObterResumo(DateTime inicio)
     {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react' // ✅ Adicionado useEffect
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authService } from '../services/authService'
 import { useAuth } from '../context/AuthContext'
@@ -11,14 +11,12 @@ function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState('')
   
-  // ✅ Adicionado isAuthenticated
   const { login, isAuthenticated } = useAuth()
   const navigate = useNavigate()
 
-  // ✅ NOVO: Se já estiver logado, manda para vendas imediatamente
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/vendas', { replace: true })
+      navigate('/dashboard', { replace: true })
     }
   }, [isAuthenticated, navigate])
 
@@ -32,7 +30,7 @@ function LoginPage() {
       const response = await authService.login(dados)
       
       login({ token: response.token, nome: response.nome, email: response.email })
-      navigate('/vendas', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (error: any) {
       setErro(error.response?.data?.message || 'Falha ao realizar login. Verifique suas credenciais.')
     } finally {

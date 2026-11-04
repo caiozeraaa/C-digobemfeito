@@ -13,6 +13,13 @@ function Sidebar() {
       
       <nav className="sidebar-nav">
         <NavLink 
+          to="/dashboard" 
+          className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+        >
+          <span className="sidebar-link-icon">📊</span>
+          Dashboard
+        </NavLink>
+        <NavLink 
           to="/vendas" 
           className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
         >

@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
+import DashboardPage from './pages/DashboardPage'
 import ProdutosPage from './pages/ProdutosPage'
 import ClientesPage from './pages/ClientesPage'
 import VendasPage from './pages/VendasPage'
@@ -17,8 +18,8 @@ function Layout() {
       <main className="app-main">
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<Navigate to="/vendas" replace />} />
-          
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="/vendas" element={<ProtectedRoute><VendasPage /></ProtectedRoute>} />
           <Route path="/produtos" element={<ProtectedRoute><ProdutosPage /></ProtectedRoute>} />
           <Route path="/clientes" element={<ProtectedRoute><ClientesPage /></ProtectedRoute>} />
