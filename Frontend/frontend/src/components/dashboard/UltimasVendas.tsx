@@ -1,45 +1,52 @@
-import type { CSSProperties } from 'react'
 import type { UltimaVenda } from '../../types/Dashboard'
 import { formatarMoeda, formatarDataHora } from '../../utils/formatadores'
-import { painel } from '../../utils/estilos'
 
-const cabecalho: CSSProperties = {
-  textAlign: 'left', padding: '6px 8px', fontSize: 13,
-  color: 'var(--text-muted)', borderBottom: '1px solid var(--border)'
-}
-const celula: CSSProperties = {
-  padding: '8px', borderBottom: '1px solid var(--border)'
+interface Props {
+  dados: UltimaVenda[]
 }
 
-function UltimasVendas({ dados }: { dados: UltimaVenda[] }) {
+function UltimasVendas({ dados }: Props) {
   return (
-    <div style={painel}>
-      <h3>🧾 Últimas vendas</h3>
-      {dados.length === 0 ? <p>Nenhuma venda registrada ainda.</p> : (
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th style={cabecalho}>Data</th>
-              <th style={cabecalho}>Cliente</th>
-              <th style={cabecalho}>Produto</th>
-              <th style={cabecalho}>Qtd.</th>
-              <th style={cabecalho}>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dados.map(v => (
-              <tr key={v.id}>
-                <td style={celula}>{formatarDataHora(v.dataVenda)}</td>
-                <td style={celula}>{v.cliente}</td>
-                <td style={celula}>{v.produto}</td>
-                <td style={celula}>{v.quantidade}</td>
-                <td style={celula}>{formatarMoeda(v.valorTotal)}</td>
+    <section className="dash-painel">
+      <header className="dash-painel-cabecalho">
+        <h3><span>🧾</span> Últimas vendas</h3>
+        {dados.length > 0 && (
+          <span className="dash-selo">{dados.length} registros</span>
+        )}
+      </header>
+
+      {dados.length === 0 ? (
+        <p className="dash-vazio">Nenhuma venda registrada ainda.</p>
+      ) : (
+        <div className="dash-tabela-wrapper">
+          <table className="dash-tabela">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Cliente</th>
+                <th>Produto</th>
+                <th className="col-num">Qtd.</th>
+                <th className="col-num">Total</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {dados.map(v => (
+                <tr key={v.id}>
+                  <td className="col-data">{formatarDataHora(v.dataVenda)}</td>
+                  <td className="col-forte">{v.cliente}</td>
+                  <td>{v.produto}</td>
+                  <td className="col-num">
+                    <span className="dash-qtd">{v.quantidade}</span>
+                  </td>
+                  <td className="col-num col-forte">{formatarMoeda(v.valorTotal)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-    </div>
+    </section>
   )
 }
+
 export default UltimasVendas

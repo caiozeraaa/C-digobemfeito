@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
 import { formatarMoeda } from '../utils/formatadores'
 import { dashboardService } from '../services/dashboardService'
-import type { DashboardResumo, VendasPorDia, TopProduto, UltimaVenda, ProdutoEstoqueBaixo } from '../types/Dashboard'
+import type {
+  DashboardResumo,
+  VendasPorDia,
+  TopProduto,
+  UltimaVenda,
+  ProdutoEstoqueBaixo
+} from '../types/Dashboard'
 import CardResumo from '../components/dashboard/CardResumo'
 import GraficoVendas from '../components/dashboard/GraficoVendas'
 import TopProdutos from '../components/dashboard/TopProdutos'
 import UltimasVendas from '../components/dashboard/UltimasVendas'
 import EstoqueBaixo from '../components/dashboard/EstoqueBaixo'
+import '../components/dashboard/dashboard.css'
 
 function DashboardPage() {
   const [dias, setDias] = useState(30)
@@ -41,26 +48,38 @@ function DashboardPage() {
     carregar()
   }, [dias])
 
-  const linha = (colunas: string) => ({
-    display: 'grid', gridTemplateColumns: colunas, gap: 16, marginBottom: 16
-  })
-
   return (
-    <div style={{ opacity: loading ? 0.6 : 1 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <h1>📊 Dashboard</h1>
-        <select value={dias} onChange={e => setDias(Number(e.target.value))}>
+    <div className={`dash-page ${loading ? 'carregando' : ''}`}>
+      <header className="dash-cabecalho">
+        <div className="dash-cabecalho-titulo">
+          <span className="dash-cabecalho-icone">📊</span>
+          <div>
+            <h1>Dashboard</h1>
+            <p>Visão geral das vendas e do estoque</p>
+          </div>
+        </div>
+
+        <select
+          className="dash-seletor"
+          value={dias}
+          onChange={e => setDias(Number(e.target.value))}
+        >
           <option value={7}>Últimos 7 dias</option>
           <option value={15}>Últimos 15 dias</option>
           <option value={30}>Últimos 30 dias</option>
         </select>
-      </div>
+      </header>
 
-      {erro && <p style={{ color: 'red' }}>{erro}</p>}
-      {!resumo && loading && <p>Carregando dashboard...</p>}
+      {erro && <div className="mensagem mensagem-erro">⚠️ {erro}</div>}
 
-      {resumo && (
-        <div style={linha('repeat(4, 1fr)')}>
+      {loading && !resumo ? (
+        <div className="dash-grid-cards">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="dash-skeleton dash-skeleton-card" />
+          ))}
+        </div>
+      ) : resumo && (
+        <div className="dash-grid-cards">
           <CardResumo icone="💰" titulo="Faturamento" destaque
             valor={formatarMoeda(resumo.faturamento)} />
           <CardResumo icone="🛒" titulo="Vendas"
@@ -72,11 +91,12 @@ function DashboardPage() {
         </div>
       )}
 
-      <div style={linha('2fr 1fr')}>
+      <div className="dash-grid-2-1">
         <GraficoVendas dados={vendasDia} />
         <TopProdutos dados={top} />
       </div>
-      <div style={linha('2fr 1fr')}>
+
+      <div className="dash-grid-2-1">
         <UltimasVendas dados={ultimas} />
         <EstoqueBaixo dados={estoque} />
       </div>
