@@ -14,5 +14,7 @@ public class Produto
     public bool Ativo { get; set;}
     = true;
 
+    public string? Foto    { get; set; } // ✨ NOVO — nullable!
+
     
 }

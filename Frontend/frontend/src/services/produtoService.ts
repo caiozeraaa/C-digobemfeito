@@ -14,5 +14,14 @@ export const produtoService = {
 
   excluir: async (id: number): Promise<void> => {
     await api.delete(`/produtos/${id}`)
+  },
+    
+  uploadFoto: async (id: number, arquivo: File) => {
+  const formData = new FormData()
+  formData.append('arquivo', arquivo) // nome deve bater com o parâmetro C#
+
+  await api.post(`/produtos/${id}/foto`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
   }
 }

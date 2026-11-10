@@ -11,4 +11,5 @@ public interface IProdutoRepository
     void Delete(int id);
     void DecrementarEstoque(int produtoId, int quantidade);
     void IncrementarEstoque(int produtoId, int quantidade); 
+    void AtualizarFoto(int id, string? nomeArquivo);
 }

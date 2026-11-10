@@ -4,5 +4,6 @@ export interface Produto {
     preco: number;
     estoque: number;
     ativo: boolean;
+    foto?: string   // ✨ NOVO — ? = opcional (pode ser undefined)
 }
 export type NovoProduto = Omit<Produto, 'id'>
