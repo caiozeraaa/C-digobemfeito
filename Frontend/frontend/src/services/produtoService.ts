@@ -16,12 +16,22 @@ export const produtoService = {
     await api.delete(`/produtos/${id}`)
   },
     
-  uploadFoto: async (id: number, arquivo: File) => {
-  const formData = new FormData()
-  formData.append('arquivo', arquivo) // nome deve bater com o parâmetro C#
+// Adicionar ao objeto produtoService existente:
 
-  await api.post(`/produtos/${id}/foto`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  })
-  }
+uploadFoto: async (id: number, arquivo: File): Promise<string> => {
+  const formData = new FormData()
+  formData.append('arquivo', arquivo) // nome = parâmetro do Controller
+
+  const { data } = await api.post(
+    `/produtos/${id}/foto`,
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  )
+  return data.fotoBase64  // ← data URL retornada pelo backend
+},
+
+removerFoto: async (id: number): Promise<void> => {
+  await api.delete(`/produtos/${id}/foto`)
 }
+  }
+  

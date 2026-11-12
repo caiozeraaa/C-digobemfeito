@@ -15,24 +15,21 @@ public class ProdutoService : IProdutoService
         _fotoService = fotoService;
     }
 
-    public async Task<string> SalvarFoto(int id, IFormFile arquivo)
+     public async Task<string> SalvarFoto(int id, IFormFile arquivo)
     {
-        // 1. Produto existe?
         var produto = _repo.ObterPorId(id)
             ?? throw new KeyNotFoundException(
                    "Produto não encontrado.");
 
-        // 2. Se já tem foto, apaga a antiga do disco
+        // Se já tem foto, apaga a antiga do disco
         if (!string.IsNullOrEmpty(produto.Foto))
             _fotoService.Deletar(produto.Foto);
 
-        // 3. Salva o novo arquivo (valida extensão e tamanho)
-        var nomeArquivo = await _fotoService.SalvarAsync(arquivo);
+        var nome = await _fotoService.SalvarAsync(arquivo);
+        _repo.AtualizarFoto(id, nome);
 
-        // 4. Atualiza a coluna no banco
-        _repo.AtualizarFoto(id, nomeArquivo);
-
-                return nomeArquivo;
+        // Retorna a data URL — controller manda direto ao React
+        return _fotoService.LerBase64(nome)!;
     }
 
     public void RemoverFoto(int id)
@@ -41,10 +38,8 @@ public class ProdutoService : IProdutoService
             ?? throw new KeyNotFoundException(
                    "Produto não encontrado.");
 
-        // Produto sem foto: nada a fazer
         if (string.IsNullOrEmpty(produto.Foto)) return;
 
-        // Apaga do disco E limpa o banco
         _fotoService.Deletar(produto.Foto);
         _repo.AtualizarFoto(id, null);
     }
@@ -86,5 +81,27 @@ public class ProdutoService : IProdutoService
         return true;
     }
 
+   // No método ObterTodos() existente, ADICIONAR ao final:
+    public List<ProdutoDto> ObterTodos()
+    {
+        var produtos = _repo.ObterTodos();
+
+        // ✨ Para cada produto, calcular o base64 da foto
+        foreach (var p in produtos)
+            p.FotoBase64 = _fotoService.LerBase64(p.Foto);
+
+        return produtos;
+    }
+
+    // No método ObterPorId() existente, ADICIONAR antes do return:
+    public ProdutoDto? ObterPorId(int id)
+    {
+        var produto = _repo.ObterPorId(id);
+        if (produto is null) return null;
+
+        // ✨ Enriquecer com base64 antes de retornar
+        produto.FotoBase64 = _fotoService.LerBase64(produto.Foto);
+        return produto;
+    }
     
 }

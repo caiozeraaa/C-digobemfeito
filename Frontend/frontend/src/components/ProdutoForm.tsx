@@ -14,6 +14,14 @@ function ProdutoForm({ onAtualizarLista }: Props) {
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<string | null>(null)
 
+  const limparFormulario = () => {
+    setNome('')
+    setPreco('')
+    setEstoque('')
+    setErro(null)
+    setSucesso(null)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErro(null)
@@ -27,12 +35,9 @@ function ProdutoForm({ onAtualizarLista }: Props) {
         estoque: Number(estoque),
         ativo: true
       })
-      setNome('')
-      setPreco('')
-      setEstoque('')
       setSucesso('Produto cadastrado com sucesso!')
+      limparFormulario()
       onAtualizarLista()
-
       setTimeout(() => setSucesso(null), 3000)
     } catch {
       setErro('Erro ao cadastrar. Tente novamente.')
@@ -53,9 +58,7 @@ function ProdutoForm({ onAtualizarLista }: Props) {
 
       <div className="form-grid" style={{ marginTop: '1.5rem' }}>
         <div className="campo">
-          <label htmlFor="nome">
-            Nome <span className="required">*</span>
-          </label>
+          <label htmlFor="nome">Nome <span className="required">*</span></label>
           <input
             id="nome"
             type="text"
@@ -67,9 +70,7 @@ function ProdutoForm({ onAtualizarLista }: Props) {
         </div>
 
         <div className="campo">
-          <label htmlFor="preco">
-            Preço (R$) <span className="required">*</span>
-          </label>
+          <label htmlFor="preco">Preço (R$) <span className="required">*</span></label>
           <input
             id="preco"
             type="number"
@@ -83,9 +84,7 @@ function ProdutoForm({ onAtualizarLista }: Props) {
         </div>
 
         <div className="campo">
-          <label htmlFor="estoque">
-            Estoque <span className="required">*</span>
-          </label>
+          <label htmlFor="estoque">Estoque <span className="required">*</span></label>
           <input
             id="estoque"
             type="number"
@@ -109,13 +108,7 @@ function ProdutoForm({ onAtualizarLista }: Props) {
         <button
           type="button"
           className="btn btn-secundario"
-          onClick={() => {
-            setNome('')
-            setPreco('')
-            setEstoque('')
-            setErro(null)
-            setSucesso(null)
-          }}
+          onClick={limparFormulario}
         >
           🗑️ Limpar
         </button>

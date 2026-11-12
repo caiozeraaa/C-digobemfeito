@@ -13,8 +13,9 @@ public class Produto
 
     public bool Ativo { get; set;}
     = true;
-
+ [JsonIgnore]
     public string? Foto    { get; set; } // ✨ NOVO — nullable!
 
+    public string? FotoBase64 { get; set; } // ✨ NOVO
     
 }
