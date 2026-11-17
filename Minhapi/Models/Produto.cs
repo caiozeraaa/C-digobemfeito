@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using System.ComponentModel.DataAnnotations.Schema;
 namespace Minhaapi.models;
 
 public class Produto
@@ -13,9 +15,9 @@ public class Produto
 
     public bool Ativo { get; set;}
     = true;
- [JsonIgnore]
+    [JsonIgnore]
     public string? Foto    { get; set; } // ✨ NOVO — nullable!
-
+    [NotMapped]
     public string? FotoBase64 { get; set; } // ✨ NOVO
     
 }

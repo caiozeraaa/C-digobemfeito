@@ -103,6 +103,11 @@ namespace Minhapi.Migrations
                         .HasColumnType("int")
                         .HasColumnName("estoque");
 
+                    b.Property<string>("Foto")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("foto");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("longtext")
@@ -156,6 +161,9 @@ namespace Minhapi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
+
+                    b.HasIndex("DataVenda")
+                        .HasDatabaseName("idx_vendas_data");
 
                     b.HasIndex("ProdutoId");
 

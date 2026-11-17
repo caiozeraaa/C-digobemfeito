@@ -15,10 +15,14 @@ api.interceptors.request.use((config) => {
 })
 
 // 2️⃣ INTERCEPTOR DE RESPOSTA: Lida com token expirado ou inválido (401)
+// ✅ CORRIGIDO (Fase 3): ignora 401 vindo de /auth/login para não bloquear a tela de login
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (
+      error.response?.status === 401 &&
+      !error.config?.url?.includes('/auth/login')
+    ) {
       localStorage.removeItem('auth')
       window.location.href = '/login'
     }

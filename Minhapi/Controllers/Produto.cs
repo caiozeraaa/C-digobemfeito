@@ -5,12 +5,14 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Minhaapi.models;
 using Minhaapi.Services;
 
 [ApiController]
 [Route("api/produtos")]
+[Authorize]  // ✅ ADICIONADO (Fase 2.4): protege todos os endpoints
 public class ProdutoController : ControllerBase
 {
     private readonly IProdutoService _service;
@@ -75,40 +77,33 @@ public class ProdutoController : ControllerBase
         return NoContent();
     }
 
-  // O construtor já injeta IProdutoService — não muda
-// Apenas adicionar os dois métodos abaixo na classe:
-
-[HttpPost("{id}/foto")]
-public async Task<IActionResult> UploadFoto(
-    int id, IFormFile arquivo)
-{
-    if (arquivo == null || arquivo.Length == 0)
-        return BadRequest(new { message = "Nenhum arquivo enviado." });
-
-    try
+    [HttpPost("{id}/foto")]
+    public async Task<IActionResult> UploadFoto(
+        int id, IFormFile arquivo)
     {
-        var fotoBase64 = await _service.SalvarFoto(id, arquivo);
-        // Retorna a data URL pronta para o React usar no <img src>
-        return Ok(new { fotoBase64 });
-    }
-    catch (KeyNotFoundException ex)
-        { return NotFound(new { message = ex.Message }); }
-    catch (ArgumentException ex)
-        { return BadRequest(new { message = ex.Message }); }
-}
+        if (arquivo == null || arquivo.Length == 0)
+            return BadRequest(new { message = "Nenhum arquivo enviado." });
 
-[HttpDelete("{id}/foto")]
-public IActionResult RemoverFoto(int id)
-{
-    try
+        try
+        {
+            var fotoBase64 = await _service.SalvarFoto(id, arquivo);
+            return Ok(new { fotoBase64 });
+        }
+        catch (KeyNotFoundException ex)
+            { return NotFound(new { message = ex.Message }); }
+        catch (ArgumentException ex)
+            { return BadRequest(new { message = ex.Message }); }
+    }
+
+    [HttpDelete("{id}/foto")]
+    public IActionResult RemoverFoto(int id)
     {
-        _service.RemoverFoto(id);
-        return NoContent(); // 204 — sem corpo
+        try
+        {
+            _service.RemoverFoto(id);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+            { return NotFound(new { message = ex.Message }); }
     }
-    catch (KeyNotFoundException ex)
-        { return NotFound(new { message = ex.Message }); }
 }
-}
-
-
-       

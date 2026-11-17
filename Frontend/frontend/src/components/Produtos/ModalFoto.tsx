@@ -1,57 +1,69 @@
 import { useEffect } from 'react'
-import { Produto } from '../../types/Produto'
+import type { Produto } from '../../types/Produto'
 import { formatarMoeda } from '../../utils/formatadores'
+import FotoUpload from './FotoUpload'
+import './ModalFoto.css'
 
 interface Props {
   produto: Produto
   onClose: () => void
+  onAtualizar: () => void
 }
 
-function ModalFoto({ produto, onClose }: Props) {
-
+function ModalFoto({ produto, onClose, onAtualizar }: Props) {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = ''
+    }
   }, [onClose])
 
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) onClose()
+  }
+
   return (
-    <div onClick={onClose} style={{
-      position:'fixed', inset:0,
-      background:'rgba(0,0,0,0.72)',
-      display:'flex', alignItems:'center',
-      justifyContent:'center', zIndex:1000
-    }}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background:'white', borderRadius:14, padding:24,
-        maxWidth:480, width:'90%', position:'relative',
-        boxShadow:'0 20px 60px rgba(0,0,0,0.4)'
-      }}>
-        <button onClick={onClose} style={{
-          position:'absolute', top:12, right:14,
-          background:'none', border:'none',
-          fontSize:22, cursor:'pointer', color:'#555'
-        }}>✕</button>
+    <div className="modal-foto-backdrop" onClick={handleBackdropClick}>
+      <div className="modal-foto-conteudo">
+        <button className="modal-foto-fechar" onClick={onClose} title="Fechar">
+          ✕
+        </button>
 
-        // ✅ Usa fotoBase64 diretamente — sem getFotoUrl!
-        <img
-          src={produto.fotoBase64}
-          alt={produto.nome}
-          style={{ width:'100%', maxHeight:340,
-                   objectFit:'contain', borderRadius:8,
-                   display:'block', marginBottom:16 }}
-        />
-
-        <h3 style={{ margin:'0 0 4px', color:'#1a3d5c' }}>
+        <h3 className="modal-foto-titulo">
+          <span>📷</span>
           {produto.nome}
         </h3>
-        <p style={{ margin:0, color:'#2e7d32', fontWeight:700 }}>
+        <p className="modal-foto-subtitulo">
           {formatarMoeda(produto.preco)}
         </p>
+
+        {produto.fotoBase64 ? (
+          <div className="modal-foto-preview">
+            <img src={produto.fotoBase64} alt={produto.nome} />
+          </div>
+        ) : (
+          <div className="modal-foto-sem-foto">
+            <span className="modal-foto-sem-foto-icon">📷</span>
+            <p>Este produto ainda não tem foto.</p>
+          </div>
+        )}
+
+        <FotoUpload
+          produtoId={produto.id}
+          fotoBase64Atual={produto.fotoBase64 ?? null}
+          onAtualizar={() => {
+            onAtualizar()
+            onClose()
+          }}
+        />
       </div>
     </div>
   )
 }
+
 export default ModalFoto

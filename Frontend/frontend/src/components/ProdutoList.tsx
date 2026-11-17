@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { produtoService } from '../services/produtoService'
 import type { Produto } from '../types/Produto'
-import ModalFoto from './produtos/ModalFoto'
+import ModalFoto from './Produtos/ModalFoto'
 import './ProdutoList.css'
 
 interface Props {

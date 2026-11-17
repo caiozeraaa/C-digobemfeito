@@ -1,82 +1,122 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { produtoService } from '../../services/produtoService'
+import './FotoUpload.css'
 
 interface Props {
-  produtoId:       number
-  fotoBase64Atual?: string | null  // data URL atual (do servidor)
-  onAtualizar:     () => void      // recarrega o produto no pai
+  produtoId: number
+  fotoBase64Atual?: string | null
+  onAtualizar: () => void
 }
 
 function FotoUpload({ produtoId, fotoBase64Atual, onAtualizar }: Props) {
-  const [arquivo,    setArquivo]    = useState<File | null>(null)
-  const [preview,    setPreview]    = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [arquivo, setArquivo] = useState<File | null>(null)
   const [carregando, setCarregando] = useState(false)
-  const [erro,       setErro]       = useState<string | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+
+  // Preview derivado do arquivo, sem vazamento de memória
+  const preview = useMemo(
+    () => (arquivo ? URL.createObjectURL(arquivo) : null),
+    [arquivo],
+  )
+
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview)
+    },
+    [preview],
+  )
 
   function handleSelecionar(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setErro('Selecione uma imagem válida.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setErro('Imagem muito grande (máx. 5MB).')
+      return
+    }
+
     setArquivo(file)
-    setPreview(URL.createObjectURL(file)) // preview local, sem upload
+    setErro(null)
   }
 
   async function handleSalvar() {
     if (!arquivo) return
     try {
-      setCarregando(true); setErro(null)
+      setCarregando(true)
+      setErro(null)
       await produtoService.uploadFoto(produtoId, arquivo)
-      setArquivo(null); setPreview(null)
-      onAtualizar() // atualiza o pai (recarrega o produto)
+      setArquivo(null)
+      if (inputRef.current) inputRef.current.value = ''
+      onAtualizar()
     } catch {
       setErro('Erro ao salvar a foto.')
-    } finally { setCarregando(false) }
+    } finally {
+      setCarregando(false)
+    }
   }
 
   async function handleRemover() {
     if (!window.confirm('Remover a foto do produto?')) return
     try {
       setCarregando(true)
+      setErro(null)
       await produtoService.removerFoto(produtoId)
       onAtualizar()
     } catch {
       setErro('Erro ao remover a foto.')
-    } finally { setCarregando(false) }
+    } finally {
+      setCarregando(false)
+    }
   }
 
-  // Preview local (antes de salvar) OU data URL do servidor
   const imgSrc = preview ?? fotoBase64Atual ?? null
 
   return (
-    <div style={{ border:'1px solid #e0e0e0',
-                  borderRadius:8, padding:16, marginTop:16 }}>
-      <h4 style={{ margin:'0 0 12px', color:'#1a3d5c' }}>
-        📷 Foto do produto
-      </h4>
+    <div className="foto-upload">
+      <h4 className="foto-upload-titulo">📷 Foto do produto</h4>
 
       {imgSrc && (
-        <img src={imgSrc} alt="Foto"
-          style={{ width:120, height:120, objectFit:'cover',
-                   borderRadius:8, display:'block', marginBottom:12 }} />
+        <img
+          className="foto-upload-preview"
+          src={imgSrc}
+          alt="Preview"
+        />
       )}
 
-      {erro && <p style={{ color:'#e53935', fontSize:13 }}>{erro}</p>}
+      {erro && <p className="foto-upload-erro">⚠️ {erro}</p>}
 
-      <input type="file"
+      <input
+        ref={inputRef}
+        className="foto-upload-input"
+        type="file"
         accept="image/jpeg,image/png,image/gif,image/webp"
         onChange={handleSelecionar}
-        disabled={carregando} style={{ fontSize:13 }} />
+        disabled={carregando}
+      />
 
-      <div style={{ display:'flex', gap:8, marginTop:10 }}>
+      <div className="foto-upload-acoes">
         {arquivo && (
-          <button onClick={handleSalvar} disabled={carregando}>
+          <button
+            type="button"
+            className="foto-upload-botao foto-upload-botao--primario"
+            onClick={handleSalvar}
+            disabled={carregando}
+          >
             {carregando ? 'Salvando...' : '💾 Salvar foto'}
           </button>
         )}
         {fotoBase64Atual && !arquivo && (
-          <button onClick={handleRemover} disabled={carregando}
-            style={{ background:'#fdeded', color:'#e53935',
-                     border:'1px solid #e53935', borderRadius:6,
-                     padding:'4px 12px', cursor:'pointer' }}>
+          <button
+            type="button"
+            className="foto-upload-botao foto-upload-botao--perigo"
+            onClick={handleRemover}
+            disabled={carregando}
+          >
             🗑️ Remover foto
           </button>
         )}
@@ -84,4 +124,5 @@ function FotoUpload({ produtoId, fotoBase64Atual, onAtualizar }: Props) {
     </div>
   )
 }
+
 export default FotoUpload

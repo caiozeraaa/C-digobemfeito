@@ -48,7 +48,6 @@ public class ProdutoRepository : IProdutoRepository
                 .SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
     }
 
-    // ✅ NOVO: Mesmo padrão do DecrementarEstoque, mas somando
     public void IncrementarEstoque(int produtoId, int quantidade)
     {
         _context.Produtos
@@ -57,17 +56,12 @@ public class ProdutoRepository : IProdutoRepository
                 .SetProperty(p => p.Estoque, p => p.Estoque + quantidade));
     }
 
+    // ✅ CORRIGIDO: mesmo padrão EF dos métodos de estoque, sem MySqlConnection
     public void AtualizarFoto(int id, string? nomeArquivo)
-{
-    using var conn = new MySqlConnection(_cs);
-    conn.Open();
-    using var cmd = new MySqlCommand(
-        "UPDATE produtos SET foto = @Foto WHERE id = @Id", conn);
-
-    // null em C# → NULL no banco (não string "null"!)
-    cmd.Parameters.AddWithValue("@Foto",
-        (object?)nomeArquivo ?? DBNull.Value);
-    cmd.Parameters.AddWithValue("@Id", id);
-    cmd.ExecuteNonQuery();
-}
+    {
+        _context.Produtos
+            .Where(p => p.Id == id)
+            .ExecuteUpdate(setters => setters
+                .SetProperty(p => p.Foto, nomeArquivo));
+    }
 }

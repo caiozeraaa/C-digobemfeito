@@ -23,6 +23,8 @@ public class AppDbContext : DbContext
             entity.Property(p => p.Preco).HasColumnName("preco").HasPrecision(10, 2);
             entity.Property(p => p.Estoque).HasColumnName("estoque");
             entity.Property(p => p.Ativo).HasColumnName("ativo");
+            entity.Property(p => p.Foto).HasColumnName("foto").HasMaxLength(255);
+
         });
 
         modelBuilder.Entity<Cliente>(entity =>
@@ -55,6 +57,8 @@ public class AppDbContext : DbContext
             entity.Property(v => v.PrecoUnitario).HasColumnName("preco_unitario").HasPrecision(10, 2);
             entity.Property(v => v.ValorTotal).HasColumnName("valor_total").HasPrecision(10, 2);
             entity.Property(v => v.DataVenda).HasColumnName("data_venda");
+            entity.HasIndex(v => v.DataVenda).HasDatabaseName("idx_vendas_data");
+
 
             entity.HasOne<Cliente>()
                   .WithMany()

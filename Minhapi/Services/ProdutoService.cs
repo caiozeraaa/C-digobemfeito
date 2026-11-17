@@ -5,38 +5,44 @@ using Minhaapi.Services;
 public class ProdutoService : IProdutoService
 {
     private readonly IProdutoRepository _repo;
-    private readonly IFotoService _fotoService; // ✨ novo
+    private readonly IFotoService _fotoService;
 
     public ProdutoService(
         IProdutoRepository repo,
-        IFotoService fotoService) // ✨ injetado pelo DI
+        IFotoService fotoService)
     {
         _repo        = repo;
         _fotoService = fotoService;
     }
 
-     public async Task<string> SalvarFoto(int id, IFormFile arquivo)
+    // ✅ CORRIGIDO (Fase 2.1): rollback em caso de falha do repositório
+    public async Task<string> SalvarFoto(int id, IFormFile arquivo)
     {
-        var produto = _repo.ObterPorId(id)
-            ?? throw new KeyNotFoundException(
-                   "Produto não encontrado.");
+        var produto = _repo.GetById(id)
+            ?? throw new KeyNotFoundException("Produto não encontrado.");
 
-        // Se já tem foto, apaga a antiga do disco
-        if (!string.IsNullOrEmpty(produto.Foto))
-            _fotoService.Deletar(produto.Foto);
-
+        var antiga = produto.Foto;
         var nome = await _fotoService.SalvarAsync(arquivo);
-        _repo.AtualizarFoto(id, nome);
 
-        // Retorna a data URL — controller manda direto ao React
+        try
+        {
+            _repo.AtualizarFoto(id, nome);
+        }
+        catch
+        {
+            _fotoService.Deletar(nome);
+            throw;
+        }
+
+        _fotoService.Deletar(antiga);
+
         return _fotoService.LerBase64(nome)!;
     }
 
     public void RemoverFoto(int id)
     {
-        var produto = _repo.ObterPorId(id)
-            ?? throw new KeyNotFoundException(
-                   "Produto não encontrado.");
+        var produto = _repo.GetById(id)
+            ?? throw new KeyNotFoundException("Produto não encontrado.");
 
         if (string.IsNullOrEmpty(produto.Foto)) return;
 
@@ -44,13 +50,21 @@ public class ProdutoService : IProdutoService
         _repo.AtualizarFoto(id, null);
     }
 
-    // ... todos os métodos existentes permanecem iguais ...
-
     public IEnumerable<Produto> GetAll()
-        => _repo.GetAll();
+    {
+        var produtos = _repo.GetAll().ToList();
+        foreach (var p in produtos)
+            p.FotoBase64 = _fotoService.LerBase64(p.Foto);
+        return produtos;
+    }
 
     public Produto? GetById(int id)
-        => _repo.GetById(id);
+    {
+        var produto = _repo.GetById(id);
+        if (produto == null) return null;
+        produto.FotoBase64 = _fotoService.LerBase64(produto.Foto);
+        return produto;
+    }
 
     public Produto Create(Produto produto)
     {
@@ -61,47 +75,30 @@ public class ProdutoService : IProdutoService
         return produto;
     }
 
+    // ✅ CORRIGIDO (Fase 2.2): preserva Foto e preenche FotoBase64
     public Produto? Update(int id, Produto p)
     {
-        if (_repo.GetById(id) == null)
+        var existente = _repo.GetById(id);
+        if (existente == null)
             return null;
 
         p.Id = id;
+        p.Foto = existente.Foto;
         _repo.Update(p);
+        p.FotoBase64 = _fotoService.LerBase64(p.Foto);
         return p;
     }
 
+    // ✅ CORRIGIDO (Fase 2.3): apaga arquivo só após sucesso do banco
     public bool Delete(int id)
     {
         var produto = _repo.GetById(id);
         if (produto == null)
             return false;
 
+        var fotoDoProduto = produto.Foto;
         _repo.Delete(id);
+        _fotoService.Deletar(fotoDoProduto);
         return true;
     }
-
-   // No método ObterTodos() existente, ADICIONAR ao final:
-    public List<ProdutoDto> ObterTodos()
-    {
-        var produtos = _repo.ObterTodos();
-
-        // ✨ Para cada produto, calcular o base64 da foto
-        foreach (var p in produtos)
-            p.FotoBase64 = _fotoService.LerBase64(p.Foto);
-
-        return produtos;
-    }
-
-    // No método ObterPorId() existente, ADICIONAR antes do return:
-    public ProdutoDto? ObterPorId(int id)
-    {
-        var produto = _repo.ObterPorId(id);
-        if (produto is null) return null;
-
-        // ✨ Enriquecer com base64 antes de retornar
-        produto.FotoBase64 = _fotoService.LerBase64(produto.Foto);
-        return produto;
-    }
-    
 }
