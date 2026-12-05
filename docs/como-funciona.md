@@ -355,3 +355,48 @@ dotnet run --launch-profile http
 3. **"Como o Caixa é impedido de ver o painel?"** Em dois lugares: no front, o menu e a rota checam o perfil; na API, o `[Authorize(Roles = "Administrador")]` devolve 403. O front é só conforto, quem protege é a API.
 4. **"Por que separar remoção antes e depois do Receber?"** Antes do Receber é correção normal de lançamento, sem senha. Depois, o cliente já viu a conta, então exige o Administrador e é o caso que o dono quer acompanhar.
 5. **"Esses dados são reais?"** São gerados pelo seed para a demonstração, com semente fixa para sair sempre igual. Em produção o seed não roda, porque ele só executa em Development e com o banco sem vendas.
+
+## Exportar CSV (extra)
+
+Dois botões geram arquivos `.csv` que abrem **direto no Excel em português**, sem precisar de "Importar dados":
+- **Vendas → "Exportar CSV"** (Caixa e Administrador): leva as vendas com os **mesmos filtros da tela** (período, status, forma de pagamento e busca). A tela mostra até 300 linhas; o arquivo leva todas.
+- **Painel → "Exportar perdas"** (só Administrador): cada remoção, cancelamento e estorno do período escolhido (hoje, 7 ou 30 dias), com operador, motivo, quem autorizou e se foi antes ou depois do Receber.
+
+### Caminho da requisição
+
+```
+VendasPage: botão "Exportar CSV"
+  → vendaService.exportar(filtro)       o mesmo objeto de filtro que a lista usa
+  → baixarArquivo()                      axios com responseType 'blob' (leva o token)
+  → GET /api/vendas/exportar?de=&ate=&status=&forma=&busca=
+  → VendaController.Exportar
+  → ExportacaoService.Vendas             reaproveita VendaService.Listar, sem o limite de 300
+  → GeradorCsv                           monta as linhas e devolve os bytes
+  ← File(bytes, "text/csv", "vendas_2026-11-06_a_2026-12-05.csv")
+  ← o navegador baixa o arquivo
+```
+
+As perdas fazem o mesmo caminho por `GET /api/painel/perdas/exportar?periodo=7`. Elas reaproveitam o cálculo de "Perdas de hoje" do painel, que agora aceita qualquer intervalo de dias.
+
+### Por que o Excel abre certo
+
+| Detalhe | Motivo |
+|---|---|
+| Separador `;` | No Brasil a vírgula é o separador decimal, então o Excel em português espera `;` entre as colunas. |
+| Decimais com vírgula (`37,50`), sem "R$" | O Excel reconhece como número e deixa somar a coluna. |
+| BOM UTF-8 (bytes `EF BB BF` no início) | Sem ele o Excel lê o arquivo em outra codificação e "Refeição" vira "RefeiÃ§Ã£o". |
+| Campo com `;`, aspas ou quebra de linha vai entre aspas | Regra do CSV: assim um motivo como `cliente disse "não pedi"; trocou` continua numa coluna só. |
+| Texto começando com `=`, `+`, `-` ou `@` ganha um `'` na frente | Evita que o Excel execute como fórmula um texto digitado pelo usuário (injeção de fórmula). |
+
+### Testado
+
+- Pela API (22 verificações): BOM, `;`, 13 colunas, acentos, vírgula decimal e mais de 300 linhas no período de 30 dias. A soma das vendas pagas do CSV bate com o faturamento do painel, e o total das perdas de hoje também. Os filtros são respeitados. Sem token dá 401; Caixa nas perdas dá 403. Um motivo com `;`, aspas e `=` sai inteiro e neutralizado.
+- No navegador (Edge, automatizado): o Caixa baixa `vendas_..._a_....csv` com as 1.142 vendas de 30 dias, e o Admin baixa as perdas de 7 dias. Nenhum erro no console.
+
+### Perguntas prováveis do professor
+
+1. **"Por que não um link direto para a URL do CSV?"** A rota exige o token JWT no cabeçalho `Authorization`, e um `<a href>` comum não manda cabeçalho. Por isso o front baixa o arquivo pelo axios (que coloca o token), cria um endereço temporário com `URL.createObjectURL` e clica num link invisível.
+2. **"Por que `;` e não vírgula, se CSV é 'comma separated'?"** Porque o Excel configurado em português usa a vírgula como decimal. Com `;` e `37,50` o arquivo abre com as colunas separadas e os valores como número.
+3. **"O CSV é gerado no front ou no back?"** No back. Assim os valores vêm do mesmo lugar que calcula o dinheiro (o servidor), e a exportação não fica presa às 300 linhas que a tela carregou.
+4. **"O Caixa pode exportar?"** As vendas, sim: são os mesmos dados que ele já vê na tela de Vendas. As perdas não, porque ficam no painel, que é só do Administrador. A API devolve 403 mesmo que alguém chame a rota direto.
+5. **"O que é esse `'` antes de alguns textos?"** É a proteção contra injeção de fórmula. Se alguém digitar `=HIPERLINK(...)` no motivo, o Excel mostraria aquilo como fórmula. Com o `'` na frente, vira texto comum.

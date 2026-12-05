@@ -6,6 +6,7 @@ namespace Minhaapi.Services;
 public interface IPainelService
 {
     PainelResponse Montar(string? periodo);
+    PerdasDoDia Perdas(DateOnly de, DateOnly ate);
 }
 
 // Indicadores do Painel do Dono (seção 4.6).
@@ -22,11 +23,18 @@ public class PainelService : IPainelService
         _usuarios = usuarios;
     }
 
-    public PainelResponse Montar(string? periodo)
+    // "hoje" (padrão), "7" ou "30" → primeiro e último dia. Usado também pela exportação das perdas.
+    public static (DateOnly De, DateOnly Ate) Intervalo(string? periodo)
     {
         var hoje = DateOnly.FromDateTime(DateTime.Now);
-        var dias = periodo switch { "7" => 7, "30" => 30, _ => 1 }; // padrão: hoje
-        var de = hoje.AddDays(-(dias - 1));
+        var dias = periodo switch { "7" => 7, "30" => 30, _ => 1 };
+        return (hoje.AddDays(-(dias - 1)), hoje);
+    }
+
+    public PainelResponse Montar(string? periodo)
+    {
+        var (de, hoje) = Intervalo(periodo);
+        var dias = hoje.DayNumber - de.DayNumber + 1;
 
         var pagas = _repo.VendasPagas(de, hoje);
         var itens = _repo.ItensVendidos(de, hoje);
@@ -62,7 +70,7 @@ public class PainelService : IPainelService
             EstoqueBaixo = _repo.EstoqueBaixo()
                 .Select(p => new EstoqueBaixoItem { Id = p.Id, Nome = p.Nome, Estoque = p.Estoque ?? 0, EstoqueMinimo = p.EstoqueMinimo ?? 0 })
                 .ToList(),
-            PerdasHoje = MontarPerdas(hoje),
+            PerdasHoje = Perdas(hoje, hoje),
         };
     }
 
@@ -73,10 +81,11 @@ public class PainelService : IPainelService
             .OrderByDescending(x => x.Quantidade)
             .ToList();
 
-    private PerdasDoDia MontarPerdas(DateOnly hoje)
+    // Remoções, cancelamentos e estornos entre dois dias (inclusive). No painel: só hoje.
+    public PerdasDoDia Perdas(DateOnly de, DateOnly ate)
     {
-        var inicio = hoje.ToDateTime(TimeOnly.MinValue);
-        var fim = inicio.AddDays(1);
+        var inicio = de.ToDateTime(TimeOnly.MinValue);
+        var fim = ate.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
         var removidos = _repo.ItensRemovidosEntre(inicio, fim);
         var canceladas = _repo.CanceladasEntre(inicio, fim);

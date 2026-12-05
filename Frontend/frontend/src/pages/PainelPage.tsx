@@ -6,6 +6,7 @@ import GraficoFormas from '../components/painel/GraficoFormas'
 import ListaBarras from '../components/painel/ListaBarras'
 import PerdasDoDia from '../components/painel/PerdasDoDia'
 import { painelService } from '../services/painelService'
+import { useToast } from '../context/ToastContext'
 import { mensagemDeErro } from '../utils/erros'
 import { formatarMoeda } from '../utils/formatadores'
 import type { Painel, PeriodoPainel } from '../types/Painel'
@@ -20,6 +21,8 @@ function PainelPage() {
   const [painel, setPainel] = useState<Painel | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [recarregar, setRecarregar] = useState(0)
+  const [exportando, setExportando] = useState(false)
+  const mostrarToast = useToast()
 
   useEffect(() => {
     let ativo = true
@@ -29,6 +32,17 @@ function PainelPage() {
     return () => { ativo = false }
   }, [periodo, recarregar])
 
+  async function exportarPerdas() {
+    setExportando(true)
+    try {
+      await painelService.exportarPerdas(periodo)
+    } catch (e) {
+      mostrarToast(mensagemDeErro(e, 'Não foi possível exportar as perdas.'), 'erro')
+    } finally {
+      setExportando(false)
+    }
+  }
+
   const acoes = (
     <>
       <select className="select-filtro" aria-label="Período" value={periodo} onChange={(e) => { setPainel(null); setPeriodo(e.target.value as PeriodoPainel) }}>
@@ -37,6 +51,10 @@ function PainelPage() {
         <option value="30">30 dias</option>
       </select>
       <button type="button" className="btn btn-contorno" onClick={() => setRecarregar((n) => n + 1)}>↻ Atualizar</button>
+      <button type="button" className="btn btn-contorno" onClick={exportarPerdas} disabled={exportando}
+        title={`Baixa as perdas de ${ROTULO_PERIODO[periodo]} em CSV (abre no Excel)`}>
+        {exportando ? 'Exportando…' : '⬇ Exportar perdas'}
+      </button>
     </>
   )
   const cabecalho = <CabecalhoPagina titulo="Painel do Dono" subtitulo={`Resumo de ${ROTULO_PERIODO[periodo]}`} acoes={acoes} />

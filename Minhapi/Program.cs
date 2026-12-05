@@ -27,6 +27,7 @@ builder.Services.AddScoped<IProdutoService, ProdutoService>();
 builder.Services.AddScoped<IFotoService, FotoService>();
 builder.Services.AddScoped<IPainelRepository, PainelRepository>();
 builder.Services.AddScoped<IPainelService, PainelService>();
+builder.Services.AddScoped<IExportacaoService, ExportacaoService>();
 builder.Services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
 
 // 2. Banco de Dados
@@ -53,7 +54,9 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(origemFrontend)
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials());
+              .AllowCredentials()
+              // Deixa o front ler o nome do arquivo nos downloads de CSV
+              .WithExposedHeaders("Content-Disposition"));
 });
 
 // 4. JWT Authentication

@@ -13,8 +13,13 @@ using Minhaapi.Services;
 public class VendaController : ControllerBase
 {
     private readonly IVendaService _service;
+    private readonly IExportacaoService _exportacao;
 
-    public VendaController(IVendaService service) => _service = service;
+    public VendaController(IVendaService service, IExportacaoService exportacao)
+    {
+        _service = service;
+        _exportacao = exportacao;
+    }
 
     // Id do usuário logado, lido do token (claim NameIdentifier). Nunca vem do corpo do pedido.
     private int UsuarioId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -38,6 +43,16 @@ public class VendaController : ControllerBase
         {
             De = de, Ate = ate, Status = status, FormaPagamento = forma, Busca = busca, ApenasAbertas = apenasAbertas,
         }));
+
+    // GET /api/vendas/exportar?de=...&ate=...&status=...&forma=...&busca=...  (mesmos filtros da tela)
+    // Devolve um arquivo .csv para o Excel. Caixa e Administrador: são os mesmos dados que já veem na tela de Vendas.
+    [HttpGet("exportar")]
+    public IActionResult Exportar([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, [FromQuery] string? status,
+        [FromQuery] string? forma, [FromQuery] string? busca)
+    {
+        var arquivo = _exportacao.Vendas(new FiltroVendas { De = de, Ate = ate, Status = status, FormaPagamento = forma, Busca = busca });
+        return File(arquivo.Conteudo, "text/csv; charset=utf-8", arquivo.NomeArquivo);
+    }
 
     [HttpGet("{id}")]
     public IActionResult Detalhe(int id) => Executar(() => _service.Detalhe(id));

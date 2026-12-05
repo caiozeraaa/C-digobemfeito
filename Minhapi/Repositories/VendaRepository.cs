@@ -13,6 +13,7 @@ public class FiltroVendas
     public string? FormaPagamento { get; set; }
     public string? Busca { get; set; }        // número do atendimento, ficha ou nome do cliente
     public bool ApenasAbertas { get; set; }   // Aberta ou Apresentada, de qualquer dia
+    public int? Limite { get; set; } = 300;   // a tela mostra no máximo 300; a exportação usa null (sem limite)
 }
 
 public interface IVendaRepository
@@ -75,7 +76,8 @@ public class VendaRepository : IVendaRepository
                 : consulta.Where(v => v.Cliente != null && v.Cliente.Nome.Contains(texto));
         }
 
-        return consulta.OrderByDescending(v => v.AbertaEm).Take(300).ToList();
+        var ordenada = consulta.OrderByDescending(v => v.AbertaEm);
+        return (f.Limite is int limite ? ordenada.Take(limite) : ordenada).ToList();
     }
 
     public int ProximoNumero(DateOnly data)

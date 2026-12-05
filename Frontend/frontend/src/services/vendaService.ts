@@ -1,4 +1,5 @@
 import api from './api'
+import { baixarArquivo } from './arquivoService'
 import type { Autorizacao, FiltroVendas, FormaPagamento, Venda } from '../types/Venda'
 
 // Cada ação devolve o atendimento atualizado (com o total recalculado pela API).
@@ -8,6 +9,10 @@ export const vendaService = {
     const { data } = await api.get<Venda[]>('/vendas', { params: filtro })
     return data
   },
+
+  // Mesmos filtros da tela, mas sem o limite de 300 linhas: baixa um .csv para o Excel
+  exportar: (filtro: FiltroVendas): Promise<void> =>
+    baixarArquivo('/vendas/exportar', filtro, `vendas_${filtro.de}_a_${filtro.ate}.csv`),
 
   detalhe: async (id: number): Promise<Venda> => {
     const { data } = await api.get<Venda>(`/vendas/${id}`)

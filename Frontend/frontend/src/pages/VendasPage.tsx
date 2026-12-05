@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import CabecalhoPagina from '../components/comum/CabecalhoPagina'
 import { Carregando, ErroEstado, Vazio } from '../components/comum/Estados'
 import DrawerVenda from '../components/vendas/DrawerVenda'
@@ -28,16 +28,18 @@ function VendasPage() {
   const [selecionada, setSelecionada] = useState<Venda | null>(null)
   const [estornando, setEstornando] = useState(false)
   const [devolverEstoque, setDevolverEstoque] = useState(false)
+  const [exportando, setExportando] = useState(false)
 
-  // Filtros → período em datas no formato da API
+  // Filtros → período em datas no formato da API (o mesmo filtro serve para a lista e para o CSV)
+  const filtro = useMemo<FiltroVendas>(() => ({
+    de: periodo === 'hoje' ? hojeIso() : periodo === '7' ? hojeIso(-6) : periodo === '30' ? hojeIso(-29) : de,
+    ate: periodo === 'personalizado' ? ate : hojeIso(),
+    status: status || undefined,
+    forma: forma || undefined,
+    busca: busca.trim() || undefined,
+  }), [periodo, de, ate, status, forma, busca])
+
   useEffect(() => {
-    const filtro: FiltroVendas = {
-      de: periodo === 'hoje' ? hojeIso() : periodo === '7' ? hojeIso(-6) : periodo === '30' ? hojeIso(-29) : de,
-      ate: periodo === 'personalizado' ? ate : hojeIso(),
-      status: status || undefined,
-      forma: forma || undefined,
-      busca: busca.trim() || undefined,
-    }
     let ativo = true
     const espera = setTimeout(() => { // espera parar de digitar na busca
       vendaService.listar(filtro)
@@ -45,7 +47,18 @@ function VendasPage() {
         .catch((e) => { if (ativo) setErro(mensagemDeErro(e, 'Não foi possível carregar as vendas.')) })
     }, 300)
     return () => { ativo = false; clearTimeout(espera) }
-  }, [periodo, de, ate, status, forma, busca, recarregar])
+  }, [filtro, recarregar])
+
+  async function exportar() {
+    setExportando(true)
+    try {
+      await vendaService.exportar(filtro)
+    } catch (e) {
+      mostrarToast(mensagemDeErro(e, 'Não foi possível exportar.'), 'erro')
+    } finally {
+      setExportando(false)
+    }
+  }
 
   async function abrirDetalhe(id: number) {
     try {
@@ -90,7 +103,13 @@ function VendasPage() {
 
   return (
     <div className="tela">
-      <CabecalhoPagina titulo="Vendas" subtitulo="Histórico de atendimentos" />
+      <CabecalhoPagina titulo="Vendas" subtitulo="Histórico de atendimentos"
+        acoes={
+          <button type="button" className="btn btn-contorno" onClick={exportar} disabled={exportando || vendas?.length === 0}
+            title="Baixa as vendas filtradas em CSV (abre no Excel)">
+            {exportando ? 'Exportando…' : '⬇ Exportar CSV'}
+          </button>
+        } />
 
       <div className="filtros cartao">
         <select aria-label="Período" value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
