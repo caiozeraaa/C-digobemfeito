@@ -1,0 +1,56 @@
+/* Tela de login (visual do protótipo) */
+@keyframes subir { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .85; } 100% { transform: translateY(-260px); opacity: 0; } }
+
+.login-pagina { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background:
+    radial-gradient(1100px 600px at 12% -12%, #3B2E26 0%, transparent 60%),
+    radial-gradient(900px 500px at 108% 112%, #35241B 0%, transparent 55%),
+    var(--carvao); }
+.login-shell { display: grid; grid-template-columns: 1.05fr 1fr; max-width: 940px; width: 100%; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 100px rgba(0, 0, 0, .5); animation: fadeUp .5s both; }
+
+/* Lado esquerdo: marca com as "brasas" subindo */
+.login-brand { position: relative; overflow: hidden; background: linear-gradient(160deg, #2A211B, #1F1B18 70%); color: #fff; padding: 44px 38px; display: flex; flex-direction: column; gap: 16px; }
+.login-brand::after { content: ''; position: absolute; inset: 0; background: radial-gradient(500px 300px at 85% 15%, rgba(249, 115, 22, .22), transparent 60%); pointer-events: none; }
+.login-brand i { position: absolute; bottom: -12px; width: 9px; height: 9px; border-radius: 50%; background: #F97316; filter: blur(1px); opacity: 0; animation: subir 7s linear infinite; }
+.login-brand i:nth-child(1) { left: 12%; animation-delay: 0s; }
+.login-brand i:nth-child(2) { left: 30%; width: 6px; height: 6px; animation-delay: 1.4s; animation-duration: 6s; }
+.login-brand i:nth-child(3) { left: 52%; animation-delay: 3s; animation-duration: 8s; }
+.login-brand i:nth-child(4) { left: 68%; width: 5px; height: 5px; animation-delay: .8s; animation-duration: 5.5s; }
+.login-brand i:nth-child(5) { left: 84%; animation-delay: 2.2s; animation-duration: 7.5s; }
+.login-brand i:nth-child(6) { left: 44%; width: 7px; height: 7px; animation-delay: 4.6s; animation-duration: 6.5s; }
+.brand-logo { width: 64px; height: 64px; border-radius: 20px; background: var(--grad-ember); display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: 0 12px 30px rgba(249, 115, 22, .45); position: relative; z-index: 1; }
+.login-brand h1 { margin: 8px 0 0; font-size: 34px; font-weight: 800; position: relative; z-index: 1; }
+.login-brand h1 em { font-style: normal; background: var(--grad-ember); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-sub { margin: 0; color: #C9BFB4; font-size: 15px; line-height: 1.55; position: relative; z-index: 1; }
+.brand-lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+.brand-lista li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #EDE4DA; }
+.brand-lista svg { color: #F97316; flex-shrink: 0; }
+.brand-versao { margin-top: auto; color: #8B8178; font-size: 12px; position: relative; z-index: 1; }
+
+/* Lado direito: formulário */
+.login-cartao { background: #fff; padding: 38px 36px; display: flex; flex-direction: column; justify-content: center; }
+.login-topo { margin-bottom: 18px; }
+.login-topo h2 { margin: 0; font-size: 23px; font-weight: 800; }
+.login-topo p { margin: 4px 0 0; color: var(--suave); font-size: 13.5px; }
+
+/* Caixa de credenciais de teste: só aparece em desenvolvimento */
+.demo-box { background: linear-gradient(135deg, #FAF6F0, #FDF9F4); border: 1.5px dashed #DBCDBE; border-radius: 14px; padding: 14px; margin-top: 18px; font-size: 13.5px; }
+.creds { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.cred-card { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1.5px solid #E7DDD1; border-radius: 12px; background: #fff; cursor: pointer; font-family: var(--fonte-texto); text-align: left; transition: border-color .15s, transform .12s, box-shadow .15s; }
+.cred-card:hover { border-color: var(--brasa); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(194, 65, 12, .12); }
+.cred-av { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 12px; flex-shrink: 0; }
+.cred-av.admin { background: var(--grad-ember); }
+.cred-av.caixa { background: var(--grad-verde); }
+.cred-info { flex: 1; min-width: 0; }
+.cred-info strong { display: block; font-size: 13.5px; }
+.cred-info span { font-size: 12px; color: var(--suave); }
+.cred-seta { color: var(--brasa); font-weight: 800; }
+
+@media (max-width: 880px) {
+  .login-shell { grid-template-columns: 1fr; }
+  .login-brand { display: none; }
+}
+@media (max-width: 640px) {
+  .login-pagina { padding: 12px; }
+  .login-cartao { padding: 28px 20px; }
+}

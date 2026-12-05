@@ -1,0 +1,41 @@
+/* Painel do Dono (visual do protótipo) */
+.painel-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.cartao-stat { background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 15px 16px; box-shadow: var(--sombra); display: flex; align-items: center; gap: 12px; animation: fadeUp .4s both; }
+.cartao-stat > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.stat-ic { width: 44px; height: 44px; border-radius: 12px; background: #FDF1E8; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.stat-label { font-size: 11.5px; color: var(--suave); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.cartao-stat strong { font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--fonte-titulo); }
+.cartao-stat.destaque { background: var(--grad-ember); border: none; box-shadow: 0 10px 26px rgba(194, 65, 12, .4); }
+.cartao-stat.destaque .stat-ic { background: rgba(255, 255, 255, .2); }
+.cartao-stat.destaque .stat-label { color: #FED7AA; }
+.cartao-stat.destaque strong { color: #fff; }
+
+.painel-grade { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; }
+@media (max-width: 1150px) { .painel-grade { grid-template-columns: 1fr; } }
+.cartao-graf { background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 16px; box-shadow: var(--sombra); min-width: 0; animation: fadeUp .45s both; }
+.cartao-graf h3 { margin: 0 0 14px; font-size: 15px; font-family: var(--fonte-titulo); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.cartao-graf h3::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--grad-ember); }
+
+.donut-linha { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.donut-legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.donut-legenda .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+.top-lista { display: flex; flex-direction: column; gap: 11px; }
+.top-linha { display: grid; grid-template-columns: 1fr auto; gap: 4px; font-size: 13.5px; }
+.top-barra { grid-column: 1 / -1; height: 12px; border-radius: 999px; background: #F3EDE5; overflow: hidden; }
+.top-barra i { display: block; height: 100%; background: var(--grad-ember); border-radius: 999px; box-shadow: 0 0 8px rgba(249, 115, 22, .4); }
+
+.estoque-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.estoque-item { display: flex; justify-content: space-between; gap: 10px; background: linear-gradient(135deg, #FDF3E3, #FBEED8); border: 1px solid #F2DDB0; border-radius: 12px; padding: 11px 14px; font-weight: 600; color: var(--ambar); font-size: 14px; }
+
+.perdas { overflow: hidden; margin-bottom: 14px; }
+.perdas-topo { display: flex; justify-content: space-between; align-items: center; padding: 16px; flex-wrap: wrap; gap: 8px; background: linear-gradient(90deg, #FDECEC, transparent 65%); border-radius: 14px 14px 0 0; }
+.perdas-topo h3 { margin: 0; color: var(--vermelho); font-size: 16px; font-family: var(--fonte-titulo); }
+.perdas-total { background: var(--vermelho); color: #fff; font-weight: 800; padding: 8px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 5px 14px rgba(185, 28, 28, .35); }
+.perdas h4 { margin: 14px 16px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); font-weight: 800; }
+.etiqueta-momento { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.etiqueta-momento.antes { background: #EEEBE6; color: #57534E; }
+.etiqueta-momento.depois { background: var(--ambar-suave); color: var(--ambar); }
+
+.painel-tooltip { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 12px; box-shadow: var(--sombra-hover); font-size: 13px; }
+.painel-tooltip strong { display: block; font-size: 15px; color: var(--brasa); }

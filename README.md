@@ -1,0 +1,89 @@
+# Sabor e Brasa: Sistema de Gestão para Churrascaria
+
+Sistema web de atendimento, caixa e estoque para uma churrascaria self-service que cobra por refeição e por proteína.
+Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
+
+> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, histórico de vendas e painel do dono (faturamento, ticket médio, formas de pagamento, estoque baixo e perdas do dia).
+
+## Tecnologias
+
+| Parte | Tecnologia |
+|---|---|
+| Backend (`/backend`) | .NET 8 (ASP.NET Core Web API), Entity Framework Core 8 + Pomelo (MySQL), JWT, BCrypt |
+| Frontend (`/frontend`) | React 19 + TypeScript + Vite, axios, React Router, Recharts |
+| Banco | MySQL Community Server 8 |
+
+## Pré-requisitos
+
+- [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [Node.js](https://nodejs.org/) 20 ou mais novo
+- MySQL Community Server 8 rodando como serviço do Windows (porta 3306)
+- Ferramenta de migrations (opcional, só para criar migrations novas): `dotnet tool install --global dotnet-ef --version 8.0.23`
+
+## 1. Preparar o banco (só na primeira vez)
+
+Entre no MySQL como `root` e crie um usuário só para o sistema. Troque `SUA_SENHA` por uma senha sua:
+
+```sql
+CREATE USER 'churrascaria'@'localhost' IDENTIFIED BY 'SUA_SENHA';
+GRANT ALL PRIVILEGES ON churrascaria.* TO 'churrascaria'@'localhost';
+```
+
+O banco `churrascaria` **não precisa ser criado à mão**: a API cria o banco e as tabelas ao iniciar.
+
+## 2. Configurar o backend
+
+Os segredos (senha do banco e chave do JWT) **não ficam no Git**. Copie o arquivo de exemplo e preencha:
+
+```bash
+cd backend
+cp appsettings.Example.json appsettings.Development.json
+```
+
+No `appsettings.Development.json`:
+- `ConnectionStrings:DefaultConnection`: coloque a senha do usuário `churrascaria`.
+- `Jwt:Key`: coloque uma chave aleatória com **pelo menos 32 caracteres**.
+
+## 3. Rodar
+
+Em um terminal, o backend:
+
+```bash
+cd backend
+dotnet run --launch-profile http
+```
+
+A API sobe em `http://localhost:5085` e o Swagger em `http://localhost:5085/swagger`.
+Em Development, ao iniciar, ela **aplica as migrations** (criando o banco do zero se preciso) e **cadastra os dados iniciais**, sem duplicar: usuários, produtos com foto, clientes e 30 dias de vendas de exemplo para o painel. Para recomeçar com dados novos: `dotnet ef database drop -f` e rode de novo.
+
+Em outro terminal, o frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+O front abre em `http://localhost:5173`. A porta é fixa, porque o CORS da API libera só ela.
+Se a API estiver em outro endereço, copie `frontend/.env.example` para `frontend/.env` e ajuste `VITE_API_URL`.
+
+## Usuários de teste
+
+Criados automaticamente pelo seed, **só no ambiente de desenvolvimento**:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Administrador | admin@churrascaria.com | 123456 |
+| Caixa | caixa@churrascaria.com | 123456 |
+
+## Estrutura
+
+```
+backend/    API .NET (Controller → Service → Repository), migrations em backend/Migrations
+frontend/   aplicação React + TypeScript
+docs/       explicação de como o sistema funciona (docs/como-funciona.md)
+```
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).

@@ -1,0 +1,357 @@
+# Como o sistema funciona
+
+Este documento explica cada parte do sistema e cresce a cada fase.
+Em cada seção há o caminho da requisição, as regras e as perguntas que o professor provavelmente fará.
+
+---
+
+## Fase 0: estrutura, banco e login
+
+### Como o projeto está organizado
+
+```
+frontend (React)  ──HTTP + JSON──►  backend (.NET)  ──EF Core──►  MySQL 8
+  porta 5173                          porta 5085                  porta 3306
+```
+
+O backend segue **Controller → Service → Repository**:
+- o **Controller** recebe o pedido HTTP e devolve a resposta (200, 401…);
+- o **Service** aplica as regras de negócio;
+- o **Repository** conversa com o banco.
+
+### Como o banco nasce
+
+1. As tabelas são descritas em C# (as classes em `Models/` e o mapeamento em `Data/AppDbContext.cs`).
+2. A **migration** `InitialCreate` (em `backend/Migrations`) é o "roteiro" que transforma esse modelo em `CREATE TABLE`. Ela foi gerada com `dotnet ef migrations add InitialCreate`.
+3. Ao iniciar em Development, o `Program.cs` chama `db.Database.Migrate()`. O comando:
+   - cria o banco `churrascaria`, se ele não existir;
+   - aplica só as migrations que ainda não rodaram, que ficam anotadas na tabela `__EFMigrationsHistory`.
+4. Em seguida roda o **seed** (`Data/SeedDados.cs`), que cadastra o Administrador **só se ele ainda não existir**. Por isso reiniciar a API não duplica nada.
+
+### Caminho do login
+
+```
+LoginPage (front)
+  → POST /api/auth/login { email, senha }        (services/authService.ts → api.ts)
+  → AuthController.Login                          (Controllers/AuthController.cs)
+  → AuthService.Login                             (Services/Auth.Service.cs)
+      1. UsuarioRepository.BuscarPorEmail → SELECT na tabela usuarios
+      2. BCrypt.Verify(senha digitada, senha_hash do banco)
+      3. GerarToken → JWT assinado com a chave do appsettings.Development.json
+  ← 200 { token, nome, email }   ou   401 "Credenciais inválidas."
+```
+
+Depois do login, o front guarda o token e o interceptor do `api.ts` o envia em toda requisição, no cabeçalho `Authorization: Bearer ...`.
+
+### Decisões desta fase
+
+| Decisão | Por quê |
+|---|---|
+| Segredos no `appsettings.Development.json`, fora do Git; o `appsettings.Example.json` mostra os campos | O repositório é público. Uma senha publicada no GitHub fica no histórico mesmo depois de apagada. |
+| Versão do MySQL **fixa** no `Program.cs` (`new MySqlServerVersion(new Version(8, 0, 41))`) | O `AutoDetect` abria uma conexão só para descobrir a versão, então nem as migrations eram geradas com o banco desligado. |
+| A API só sobe com uma chave JWT de 32 caracteres ou mais | O algoritmo HMAC-SHA256 exige no mínimo 256 bits. Falhar na inicialização dá uma mensagem clara, em vez de um erro só na hora do login. |
+| Token vale 8 horas em Development (`Jwt:ExpiresInMinutes = 480`) | Assim o token não expira no meio da apresentação. |
+| Origem do CORS vem da configuração (`Cors:OrigemFrontend`) e o Vite usa `strictPort` na 5173 | O CORS libera exatamente uma origem. Se o Vite pulasse para a 5174, o navegador bloquearia tudo. |
+| Usuário próprio do MySQL (`churrascaria`) em vez do `root` | Menor privilégio: o sistema só enxerga o próprio banco. |
+
+### Perguntas prováveis do professor
+
+1. **"Onde fica a senha do banco?"** No `appsettings.Development.json`, que está no `.gitignore`. No Git só vai o `appsettings.Example.json`, com os campos vazios.
+2. **"O que é uma migration?"** É um arquivo C# que descreve uma mudança no banco (criar tabela, coluna, índice). O EF guarda na tabela `__EFMigrationsHistory` quais já rodaram, então cada uma roda uma vez só.
+3. **"Por que a senha não aparece no banco?"** Gravamos só o **hash BCrypt**. No login, o `BCrypt.Verify` compara a senha digitada com o hash. Nem quem tem acesso ao banco descobre a senha.
+4. **"O que vai dentro do token?"** O id, o nome e o e-mail do usuário, mais emissor, público e validade. O token é **assinado**: se alguém alterar o conteúdo, a assinatura não bate e a API recusa.
+5. **"E se rodar a API duas vezes, o seed duplica o Administrador?"** Não. Antes de inserir, o seed confere se o e-mail já existe.
+
+---
+
+## Login e perfis
+
+### Os dois perfis
+
+| Perfil | O que faz | Telas |
+|---|---|---|
+| **Administrador** (o dono) | configura, autoriza e acompanha | Painel, Atendimento, Vendas, Clientes, Produtos |
+| **Caixa** | opera o atendimento | Atendimento, Vendas, Clientes |
+
+A antiga tabela `funcionario` foi **absorvida** por `usuarios`: quem usa o sistema é um usuário com um `perfil` (`Administrador` ou `Caixa`). O e-mail é único (índice `ux_usuarios_email`).
+
+### Caminho do login
+
+```
+LoginPage → authService.login → POST /api/auth/login        (anônimo: [AllowAnonymous])
+  → AuthController → AuthService.Login
+      1. UsuarioRepository.BuscarPorEmail (EF Core: _db.Usuarios.FirstOrDefault(...))
+      2. BCrypt.Verify(senha, senha_hash)
+      3. GerarToken: claims id, nome, e-mail e ROLE = perfil
+  ← { token, id, nome, email, perfil }
+Front: AuthContext guarda o usuário → vai para /painel (Administrador) ou /atendimento (Caixa)
+```
+
+### Como a autorização funciona (3 camadas)
+
+1. **Toda rota exige login.** No `Program.cs`, a `FallbackPolicy` exige usuário autenticado em todas as rotas, mesmo se alguém esquecer o `[Authorize]`. Só o login tem `[AllowAnonymous]`.
+2. **Rotas do dono exigem o perfil.** `[Authorize(Roles = Perfis.Administrador)]` no Dashboard e no cadastro/edição de produtos. O ASP.NET lê a claim `role` do token: sem token → **401**; Caixa numa rota de Administrador → **403**.
+3. **O front esconde o que o perfil não usa.** O menu mostra só os itens do perfil, e o `ProtectedRoute` com `perfis={['Administrador']}` mostra "Acesso negado". Isso é só conforto: a segurança de verdade é a do backend.
+
+### Perguntas prováveis do professor
+
+1. **"Qual a diferença entre 401 e 403?"** 401 = não sei quem você é (sem token ou token inválido/expirado). 403 = sei quem você é, mas seu perfil não pode fazer isso.
+2. **"Se o Caixa mexer no front e mostrar o menu de Produtos, ele consegue cadastrar?"** Não. O front só esconde; o backend confere a role dentro do token assinado e devolve 403. O Caixa não consegue trocar o perfil do token sem invalidar a assinatura.
+3. **"Onde o perfil entra no token?"** No `AuthService.GerarToken`, como a claim `ClaimTypes.Role`. É essa claim que o `[Authorize(Roles = ...)]` confere.
+4. **"Por que os perfis estão numa classe `Perfis` e não escritos direto?"** Para não espalhar texto solto: um erro de digitação em `"Administrador"` viraria uma falha de segurança silenciosa. Com a constante, o compilador acusa o erro.
+5. **"Para que serve a FallbackPolicy?"** É uma rede de segurança: qualquer rota nova nasce protegida. Para abrir uma rota é preciso escrever `[AllowAnonymous]` de propósito.
+
+---
+
+## Produtos e clientes
+
+### Produtos: uma tabela, três categorias
+
+| Categoria | Campos próprios | Exemplo |
+|---|---|---|
+| `Refeicao` | `proteinas_incluidas` | Refeição no local (R$ 20, 3 proteínas), Marmita (R$ 21, 3 proteínas) |
+| `Proteina` | nenhum | **Proteína extra** (R$ 5), a única ativa da categoria |
+| `Bebida` | `estoque` e `estoque_minimo` | Refrigerante lata (48 em estoque, mínimo 12) |
+
+O `ProdutoService.PreencherEValidar` confere os campos de cada categoria e **zera os que não pertencem a ela**. Uma bebida nunca fica com "proteínas incluídas", nem uma refeição com estoque.
+
+Regra importante: **só pode haver um produto ativo na categoria Proteína.** É assim que a venda vai achar a "Proteína extra" sem depender do nome escrito. Criar ou reativar uma segunda proteína dá 400.
+
+### Caminho de "salvar produto com foto"
+
+```
+ModalProduto (front) → Salvar
+  1. POST /api/produtos  ou  PUT /api/produtos/{id}     (JSON: nome, categoria, preço...)
+       → [Authorize(Roles = Administrador)] → ProdutoService.Criar/Atualizar → ProdutoRepository (EF)
+  2. se escolheu foto: POST /api/produtos/{id}/foto       (multipart, campo "arquivo")
+       → FotoService.SalvarAsync: confere extensão (jpg, jpeg, png, webp) e tamanho (5 MB),
+         grava em backend/uploads/produtos/<GUID>.png
+       → grava o nome do arquivo na coluna produtos.foto e apaga a foto antiga
+  ← o JSON do produto traz "fotoUrl": "/uploads/produtos/<GUID>.png"
+O <img> busca a foto direto: http://localhost:5085/uploads/produtos/<GUID>.png (UseStaticFiles)
+```
+
+### Clientes
+
+- Obrigatórios: **nome e telefone** (10 ou 11 dígitos). E-mail, CPF e endereço são opcionais.
+- Telefone, CPF e CEP são guardados **só com os dígitos**. A máscara `(11) 98888-1234` é aplicada na tela (`utils/mascaras.ts`).
+- A busca é feita **no servidor**: `GET /api/clientes?busca=...` procura em nome, e-mail, telefone e CPF. O front espera 350 ms sem digitação antes de pedir (debounce).
+- Caixa e Administrador usam a tela de clientes. A de produtos é só do Administrador.
+
+### Nada é excluído
+
+Não existe `DELETE` de produto nem de cliente. Existe `PATCH /api/produtos/{id}/ativo` e `PATCH /api/clientes/{id}/ativo`, com `{ "ativo": false }`. Um produto desativado some do atendimento, mas continua nas vendas antigas.
+
+### Configurações
+
+A tabela `configuracoes` tem uma linha só: `ficha_obrigatoria` e `vender_sem_estoque`, as duas falsas por padrão. `GET /api/configuracoes` está aberto a qualquer usuário logado. `PUT` é só do Administrador.
+
+### Perguntas prováveis do professor
+
+1. **"Por que não dá para excluir um produto?"** Porque ele pode estar em vendas antigas. Apagar quebraria o histórico, ou o banco recusaria pela chave estrangeira. Por isso ele é desativado: sai do atendimento e continua no histórico.
+2. **"Onde fica a foto? No banco?"** Não. O arquivo fica na pasta `backend/uploads/produtos`, fora do Git, e o banco guarda só o nome do arquivo. O navegador busca a foto por URL. Guardar a imagem em base64 no banco deixaria cada listagem pesada.
+3. **"E se mandarem um arquivo .exe como foto?"** O `FotoService` só aceita jpg, jpeg, png e webp até 5 MB e salva com um nome aleatório (GUID). O nome enviado pelo usuário nunca vira caminho no disco. O front também confere, mas isso é só para avisar antes; a regra que vale é a do servidor.
+4. **"Por que o telefone é guardado sem máscara?"** Para a busca e a comparação funcionarem: "11988881234" acha o cliente digitado de qualquer jeito. A máscara é coisa da tela.
+5. **"Como a venda vai saber qual é a proteína extra?"** Ela é o único produto ativo da categoria `Proteina`, e o `ProdutoService` garante isso. Não dependemos do nome "Proteína extra", que o dono poderia mudar.
+
+---
+
+## Atendimento (backend)
+
+### As tabelas
+
+| Tabela | Para quê |
+|---|---|
+| `vendas` | O atendimento: número do dia (`numero` + `data_operacional`, únicos juntos), ficha, cliente (vazio = Balcão), status, total, pagamento e os registros de "quem fez" (abriu, pagou, cancelou, autorizou). |
+| `itens_venda` | Cada item lançado, com **cópia** do nome e do preço do produto. A proteína extra aponta para a refeição em `item_pai_id`. Item removido não é apagado: recebe `removido = 1`, quem removeu, quem autorizou, o motivo e se foi depois do "Receber". |
+| `estornos` | Registro separado do estorno: valor, motivo, quem pediu, quem autorizou e se as bebidas voltaram ao estoque. O índice único em `venda_id` garante um estorno só por venda. |
+
+### O ciclo do atendimento
+
+```
+Abrir ──► Aberta ──(Receber)──► Apresentada ──(Pagar)──► Paga ──(Estornar)──► Estornada
+            ▲                        │
+            └──────(Reabrir)─────────┘
+Aberta ou Apresentada ──(Cancelar)──► Cancelada
+```
+
+| Rota (`/api/vendas`) | Regra principal |
+|---|---|
+| `POST /` | Abre com o próximo número do dia. A ficha é opcional, a não ser que `ficha_obrigatoria` esteja ligada, e não pode estar em outro atendimento aberto. |
+| `POST /{id}/refeicoes` `{produtoId, proteinas}` | Só com status Aberta. `extras = max(0, proteínas − incluídas)`, que viram um item "Proteína extra" ligado à refeição. |
+| `POST /{id}/bebidas` `{produtoId, quantidade}` | Só com status Aberta. Cada lançamento é uma linha. A baixa de estoque é atômica. |
+| `POST /{id}/itens/{itemId}/remover` | Antes do 1º Receber é livre. Depois, exige Administrador e motivo. A refeição leva junto a proteína extra. A bebida volta ao estoque. |
+| `PUT /{id}/cliente` | Vincula um cliente ativo, ou `null` para Balcão. |
+| `POST /{id}/receber` | Aberta → Apresentada. Grava `apresentada_em` só na primeira vez. |
+| `POST /{id}/reabrir` | Apresentada → Aberta, para lançar mais itens. `apresentada_em` continua lá. |
+| `POST /{id}/pagar` `{formaPagamento, valorRecebido}` | Só com status Apresentada. Em dinheiro, `valorRecebido ≥ total`, e o troco é calculado no servidor. |
+| `POST /{id}/cancelar` | Sem itens, é livre. Com itens, exige Administrador e motivo, e as bebidas voltam ao estoque. |
+| `POST /{id}/estornar` | Só com status Paga, uma vez, com Administrador e motivo. `devolverEstoque` decide se as bebidas voltam. |
+| `GET /?de=&ate=&status=&forma=&busca=` e `GET /?apenasAbertas=true` | Listas. A busca aceita número (`12` ou `#012`), ficha ou nome do cliente. |
+
+### O exemplo da seção 4, passo a passo
+
+Uma refeição no local com 4 proteínas e 2 refrigerantes lata, paga com R$ 50:
+
+| Item | Conta feita no servidor | Subtotal |
+|---|---|---|
+| Refeição no local | 1 × R$ 20,00 (inclui 3 proteínas) | R$ 20,00 |
+| Proteína extra (`item_pai_id` = refeição) | max(0, 4 − 3) = 1 × R$ 5,00 | R$ 5,00 |
+| Refrigerante lata | 2 × R$ 6,00 | R$ 12,00 |
+| **Total** | | **R$ 37,00** |
+| Troco | 50,00 − 37,00 | **R$ 13,00** |
+
+O navegador mandou só `produtoId`, `proteinas: 4`, `quantidade: 2` e `valorRecebido: 50`. Nenhum preço sai do navegador.
+
+### Caminho de "lançar bebida"
+
+```
+POST /api/vendas/15/bebidas { produtoId: 4, quantidade: 2 }   (token do Caixa)
+  → VendaController.AdicionarBebida: pega o id do usuário no TOKEN (nunca no corpo)
+  → VendaService.AdicionarBebida
+      1. BEGIN TRANSACTION
+      2. SELECT id FROM vendas WHERE id = 15 FOR UPDATE   ← trava este atendimento
+      3. confere: status Aberta? quantidade 1–50? produto é bebida ativa?
+      4. UPDATE produtos SET estoque = estoque - 2 WHERE id = 4 AND estoque >= 2
+         → 0 linhas afetadas = sem estoque → erro 409 e ROLLBACK
+      5. INSERT itens_venda (cópia do nome e do preço) + recalcula vendas.total
+      6. COMMIT
+  ← 200 com o atendimento completo (itens, total, nomes de quem lançou)
+```
+
+### Erros e códigos HTTP
+
+| Código | Quando | Exemplo |
+|---|---|---|
+| 400 | Dado inválido | "Informe o valor recebido em dinheiro." |
+| 403 | E-mail ou senha do Administrador não conferem | "Autorização negada: e-mail ou senha do Administrador incorretos." |
+| 404 | Não existe | "Atendimento não encontrado." |
+| 409 | O pedido é válido, mas o estado atual não deixa | "Estoque insuficiente de Suco natural", "A conta já foi apresentada. Use Reabrir." |
+
+O 403 de autorização **não desloga** o Caixa: o front só desloga no 401, que significa token inválido.
+
+### Testado pela API (47 verificações)
+
+O exemplo de R$ 37 com troco de R$ 13, cada código de erro acima, estorno duplicado, remoção antes e depois do Receber, a proteína extra saindo junto, cancelamento com e sem itens, o preço congelado no item, a ficha obrigatória e em uso, as buscas e **9 pedidos simultâneos disputando 6 sucos**: passaram exatamente 6, e o total do atendimento bateu.
+
+### Perguntas prováveis do professor
+
+1. **"Por que o front não manda o preço ou o total?"** Porque qualquer pessoa pode editar o que o navegador envia (pelo DevTools ou pelo Postman). Se o total viesse do front, dava para pagar R$ 1 por um rodízio. O servidor busca o preço no banco e faz todas as contas.
+2. **"Para que serve a transação?"** Para a baixa de estoque e o item da venda acontecerem juntos ou não acontecerem. Se o INSERT do item falhar depois do UPDATE do estoque, o rollback devolve o estoque. Sem transação, sumiriam bebidas do estoque sem venda.
+3. **"Dois caixas vendem a última lata ao mesmo tempo. O que acontece?"** O `UPDATE ... WHERE estoque >= 1` é um comando só, e o MySQL executa um de cada vez na mesma linha. O primeiro baixa para 0; o segundo não encontra `estoque >= 1`, afeta 0 linhas e recebe "estoque insuficiente". Ler o estoque no C#, comparar e depois gravar deixaria uma brecha entre a leitura e a gravação.
+4. **"E o `SELECT ... FOR UPDATE`?"** Ele trava a linha do atendimento até o fim da transação. Nos testes, vários lançamentos simultâneos no mesmo atendimento faziam um total sobrescrever o outro. Com a trava, o segundo pedido espera o primeiro e já enxerga o item novo. A trava também impede pagar duas vezes com dois cliques.
+5. **"Como você garante que só o Administrador autoriza?"** O e-mail e a senha vão no corpo da mesma requisição da ação. O `AutorizacaoService` busca o usuário, confere o perfil e verifica a senha com BCrypt antes de remover, cancelar ou estornar. Não existe uma rota "autorizar" separada que devolva um "ok" reaproveitável. Fica gravado quem pediu (o id do token) e quem autorizou.
+
+---
+
+## Atendimento e Vendas (telas)
+
+### Como a tela de Atendimento conversa com a API
+
+```
+AtendimentoPage
+  ├─ ao abrir: GET /vendas?apenasAbertas=true + GET /produtos?apenasAtivos=true + GET /configuracoes
+  ├─ ListaAtendimentos (esquerda): os abertos; busca por nº (#012) ou ficha
+  ├─ PainelConta (direita): o atendimento escolhido (GET /vendas/{id})
+  │     refeição + contador de proteínas → POST /vendas/{id}/refeicoes
+  │     cartão de bebida                 → POST /vendas/{id}/bebidas
+  │     ✕ no item                        → ModalMotivo → POST /vendas/{id}/itens/{itemId}/remover
+  │     Receber / Reabrir / Pagar / Cancelar
+  └─ cada resposta traz o atendimento inteiro, já com o total recalculado → a tela só mostra
+```
+
+A tela **não calcula dinheiro**. Mostra duas prévias para o caixa conferir antes de confirmar: as proteínas extras no contador e o troco no modal de pagamento. O valor que vale é o que a API devolve.
+
+### Atalhos de teclado
+
+| Tecla | Faz |
+|---|---|
+| **F2** ou **F3** | Novo atendimento, com o campo da ficha já focado (Enter confirma) |
+| **Enter** | Receber. Com a conta já apresentada, abre o pagamento. |
+| **1** a **4** | Pagamento: Dinheiro, Pix, Débito, Crédito |
+| **Esc** | Fecha a janela aberta |
+
+Os atalhos ficam **desligados enquanto o usuário digita num campo** (`utils/teclado.ts`). Assim, digitar "1" no valor recebido não troca a forma de pagamento. Também ficam desligados com um modal aberto, porque cada modal cuida das próprias teclas.
+
+Fluxo completo só pelo teclado: `F2` → ficha → `Enter` → (lança os itens) → `Enter` → `1` → `50` → `Enter`.
+
+### Quando a tela pede a senha do Administrador
+
+O `ModalMotivo` é o mesmo para remover, cancelar e estornar. A tela decide se pede a senha olhando o atendimento:
+- **remover item:** só se `apresentadaEm` estiver preenchido, ou seja, depois do 1º Receber, mesmo que tenha sido reaberto;
+- **cancelar:** só se houver item ativo;
+- **estornar:** sempre.
+
+A decisão da tela é só conforto. Se alguém burlar o front, a API recusa do mesmo jeito. Uma senha errada volta como **403** e aparece dentro do modal, sem deslogar o Caixa: o front só desloga no 401.
+
+### Tela de Vendas
+
+- Filtros: período (hoje, 7 dias, 30 dias ou personalizado), status, forma de pagamento e busca por número, ficha ou nome do cliente. Tudo é filtrado **no servidor**.
+- Clicar numa linha (ou Enter/Espaço com ela focada) abre o painel lateral: itens (removidos aparecem riscados, com motivo e autorização), linha do tempo, pagamento e estorno.
+- **Estornar venda** aparece nas vendas pagas para Caixa e Administrador (decisão P3). A opção "devolver as bebidas ao estoque" vem desmarcada: só se marca se as bebidas voltaram fechadas.
+
+### Testado no navegador (Edge, automatizado)
+
+Login do Caixa → F2 + ficha + Enter → Refeição no local com 4 proteínas → 2 refrigerantes lata → **total R$ 37,00** → Enter (Apresentada) → 1 (Dinheiro) → 50 → prévia do **troco R$ 13,00** → Enter → aviso "#019 pago: R$ 37,00 · Troco R$ 13,00" → Vendas → busca pela ficha → estorno com senha errada (erro no modal, continua logado) → estorno com a senha certa → linha do tempo mostra quem pediu e quem autorizou. Nenhum erro inesperado no console.
+
+### Perguntas prováveis do professor
+
+1. **"O total aparece na tela. Quem calculou?"** A API. Cada ação (`POST .../bebidas`, `.../refeicoes`, `.../remover`) devolve o atendimento inteiro com o `total` recalculado no servidor, e a tela só exibe. A conta de extras no contador e o troco no pagamento são só prévias para o caixa conferir.
+2. **"E se o caixa clicar duas vezes rápido no refrigerante?"** Enquanto a API responde, a tela trava os botões (estado `ocupado`). Se mesmo assim chegarem dois pedidos, o servidor lança duas linhas (cada clique é um lançamento, decisão P1), e o `SELECT ... FOR UPDATE` garante que o total fique certo.
+3. **"Como funcionam os atalhos sem atrapalhar a digitação?"** Um `useEffect` registra um `keydown` na janela. A função `digitandoEmCampo` olha se o foco está num `input`, `select` ou `textarea`; se estiver, o atalho é ignorado.
+4. **"Por que a senha errada não desloga o usuário?"** O interceptor do axios só desloga no **401** (token inválido). Autorização recusada é **403**: o Caixa continua logado e vê a mensagem no modal.
+5. **"Por que a proteína extra não tem botão de remover?"** Ela é consequência da quantidade de proteínas da refeição. Para corrigir, remove-se a refeição (que leva a extra junto) e lança-se de novo, e a API recusa remover só a extra. Assim a conta nunca fica com uma extra "órfã".
+
+## Painel do Dono
+
+Tela `/painel`, **só para o Administrador** (menu escondido para o Caixa e a rota responde 403 se ele tentar pela API).
+
+### Caminho da requisição
+
+```
+PainelPage (React)                 escolhe o período: hoje, 7 ou 30 dias
+  → painelService.buscar(periodo)  GET /api/painel?periodo=7
+  → PainelController               [Authorize(Roles = "Administrador")]
+  → PainelService.Montar           soma, agrupa e monta os indicadores
+  → PainelRepository               consultas EF Core (só leitura)
+  ← PainelResponse (JSON)          a tela só desenha cards, gráficos e tabelas
+```
+
+### O que cada indicador conta
+
+| Indicador | Regra |
+|---|---|
+| Faturamento, vendas pagas, ticket médio | Só vendas com status **Paga** no período (pela data operacional). Venda estornada sai da conta. Ticket médio = faturamento ÷ quantidade de vendas pagas. |
+| Refeições por tipo, proteínas extras, bebidas por tipo | Itens **não removidos** dessas vendas pagas. |
+| Formas de pagamento | Total e quantidade por Dinheiro, Pix, Débito e Crédito (gráfico de rosca). |
+| Faturamento por dia | Gráfico de barras com pelo menos 7 dias, mesmo quando o filtro é "hoje", para dar contexto. |
+| Em andamento agora | Atendimentos com status Aberta ou Apresentada, em qualquer data. |
+| Estoque baixo | Bebidas ativas com `estoque <= estoque_minimo`. |
+| Perdas de hoje | Sempre do dia de hoje: itens removidos (marcando se foi **antes ou depois do Receber**), cancelamentos com itens e estornos, agrupados **por operador** e listados um a um com motivo e quem autorizou. |
+
+Todo o cálculo é feito no servidor. A tela não soma nada.
+
+### Histórico de 30 dias (seed)
+
+Para o painel ter o que mostrar na demonstração, o `Data/SeedHistorico.cs` cria 30 dias de vendas **só se o banco não tiver nenhuma venda**. Ele usa `Random(2026)` (semente fixa), então o histórico sai igual toda vez. O fim de semana tem mais movimento. Hoje recebe 22 vendas nas últimas 3 horas, com algumas remoções, um cancelamento e um estorno, e dois atendimentos ainda abertos (fichas 7 e 15). O seed não mexe no estoque.
+
+Para recomeçar a demonstração do zero (o "hoje" fica cheio de novo):
+
+```bash
+cd backend
+dotnet ef database drop -f
+dotnet run --launch-profile http
+```
+
+### Testado
+
+- Pela API: o faturamento de hoje bate com a soma das vendas pagas de `GET /api/vendas`; as perdas de hoje batem com os itens removidos, cancelamentos e estornos; o Caixa recebe 403 em `/api/painel`.
+- No navegador (Edge, automatizado): o Admin vê cards, gráficos e tabelas nos três períodos; o Caixa não vê o menu e, digitando `/painel`, cai em "Acesso negado". Nenhum erro no console.
+
+### Perguntas prováveis do professor
+
+1. **"Por que o painel não usa os dados que a tela de Vendas já carregou?"** Porque a lista de Vendas traz no máximo 300 vendas (e todos os itens de cada uma), e o painel precisa somar o período inteiro. Somar no servidor também garante que dinheiro só é calculado num lugar.
+2. **"Uma venda estornada entra no faturamento?"** Não. O faturamento conta só status **Paga**. O estorno muda a venda para Estornada, então ela sai da soma e aparece em "Perdas de hoje".
+3. **"Como o Caixa é impedido de ver o painel?"** Em dois lugares: no front, o menu e a rota checam o perfil; na API, o `[Authorize(Roles = "Administrador")]` devolve 403. O front é só conforto, quem protege é a API.
+4. **"Por que separar remoção antes e depois do Receber?"** Antes do Receber é correção normal de lançamento, sem senha. Depois, o cliente já viu a conta, então exige o Administrador e é o caso que o dono quer acompanhar.
+5. **"Esses dados são reais?"** São gerados pelo seed para a demonstração, com semente fixa para sair sempre igual. Em produção o seed não roda, porque ele só executa em Development e com o banco sem vendas.
