@@ -45,7 +45,7 @@ public class ExportacaoService : IExportacaoService
                 v.Status,
                 v.AbertaEm.ToString("HH:mm"),
                 v.PagaEm?.ToString("HH:mm"),
-                RotuloForma(v.FormaPagamento),
+                FormasPagamento.Rotulo(v.FormaPagamento),
                 v.QuantidadeItens.ToString(),
                 GeradorCsv.Dinheiro(v.Total),
                 GeradorCsv.Dinheiro(v.ValorRecebido),
@@ -76,13 +76,6 @@ public class ExportacaoService : IExportacaoService
 
         return new ArquivoCsv(csv.ParaBytes(), $"perdas_{de:yyyy-MM-dd}_a_{ate:yyyy-MM-dd}.csv");
     }
-
-    private static string? RotuloForma(string? forma) => forma switch
-    {
-        FormasPagamento.Debito => "Débito",
-        FormasPagamento.Credito => "Crédito",
-        _ => forma,
-    };
 }
 
 // Monta o texto do CSV linha a linha

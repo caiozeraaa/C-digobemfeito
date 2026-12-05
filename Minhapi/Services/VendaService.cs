@@ -33,10 +33,13 @@ public class VendaService : IVendaService
     private readonly IUsuarioRepository _usuarios;
     private readonly IConfiguracaoRepository _configuracoes;
     private readonly IAutorizacaoService _autorizacao;
+    private readonly INotificacaoService _notificacao;
 
     public VendaService(IVendaRepository vendas, IProdutoRepository produtos, IClienteRepository clientes,
-        IUsuarioRepository usuarios, IConfiguracaoRepository configuracoes, IAutorizacaoService autorizacao)
+        IUsuarioRepository usuarios, IConfiguracaoRepository configuracoes, IAutorizacaoService autorizacao,
+        INotificacaoService notificacao)
     {
+        _notificacao = notificacao;
         _vendas = vendas;
         _produtos = produtos;
         _clientes = clientes;
@@ -173,6 +176,11 @@ public class VendaService : IVendaService
         RecalcularTotal(venda);
         _vendas.Salvar();
         transacao.Commit();
+
+        // Avisa o painel só quando ESTA venda fez o estoque cruzar o mínimo (não a cada lata vendida depois)
+        var depois = _produtos.GetById(bebida.Id);
+        if (depois is { Estoque: int estoque, EstoqueMinimo: int minimo } && estoque <= minimo && estoque + req.Quantidade > minimo)
+            _notificacao.EstoqueMinimo(depois);
         return MontarDetalhe(venda);
     }
 
@@ -312,7 +320,10 @@ public class VendaService : IVendaService
         venda.PagaPorId = usuarioId;
         _vendas.Salvar();
         transacao.Commit();
-        return MontarDetalhe(venda);
+
+        var resposta = MontarDetalhe(venda);
+        _notificacao.VendaPaga(resposta); // depois do Commit: o painel recarrega com a venda já gravada
+        return resposta;
     }
 
     // ---------- Cancelar ----------
@@ -345,7 +356,10 @@ public class VendaService : IVendaService
         venda.MotivoCancelamento = motivo;
         _vendas.Salvar();
         transacao.Commit();
-        return MontarDetalhe(venda);
+
+        var resposta = MontarDetalhe(venda);
+        _notificacao.VendaCancelada(resposta);
+        return resposta;
     }
 
     // ---------- Estornar ----------
@@ -380,7 +394,10 @@ public class VendaService : IVendaService
         // Se outro pedido de estorno chegar junto, o índice único (ux_estornos_venda) recusa o segundo
         _vendas.Salvar();
         transacao.Commit();
-        return MontarDetalhe(venda);
+
+        var resposta = MontarDetalhe(venda);
+        _notificacao.VendaEstornada(resposta);
+        return resposta;
     }
 
     // ---------- Apoio ----------

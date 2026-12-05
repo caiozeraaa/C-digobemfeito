@@ -400,3 +400,56 @@ As perdas fazem o mesmo caminho por `GET /api/painel/perdas/exportar?periodo=7`.
 3. **"O CSV é gerado no front ou no back?"** No back. Assim os valores vêm do mesmo lugar que calcula o dinheiro (o servidor), e a exportação não fica presa às 300 linhas que a tela carregou.
 4. **"O Caixa pode exportar?"** As vendas, sim: são os mesmos dados que ele já vê na tela de Vendas. As perdas não, porque ficam no painel, que é só do Administrador. A API devolve 403 mesmo que alguém chame a rota direto.
 5. **"O que é esse `'` antes de alguns textos?"** É a proteção contra injeção de fórmula. Se alguém digitar `=HIPERLINK(...)` no motivo, o Excel mostraria aquilo como fórmula. Com o `'` na frente, vira texto comum.
+
+## Painel em tempo real com SignalR (extra)
+
+O Painel do Dono **atualiza sozinho**, sem apertar F5, quando:
+- uma venda é **paga**, **cancelada** ou **estornada**;
+- uma bebida **chega ao estoque mínimo**. O aviso sai só quando aquela venda fez o estoque cruzar o mínimo, e não se repete a cada lata vendida depois.
+
+No canto do cabeçalho aparece **"● Ao vivo"** (verde). Se a rede cair, aparece **"Reconectando…"** (amarelo) e a tela tenta de novo sozinha.
+
+### Caminho do aviso
+
+```
+Caixa clica em Pagar
+  → POST /api/vendas/12/pagar → VendaService.Pagar
+      grava a venda e faz o Commit
+      → NotificacaoService.VendaPaga(venda)          só depois do Commit
+          → IHubContext<PainelHub>.Clients.All.SendAsync("PainelAtualizado", { tipo, mensagem })
+              ↓ WebSocket aberto
+Painel do Administrador (usePainelTempoReal)
+  → conexao.on("PainelAtualizado") → mostra o aviso "Venda #012 paga: R$ 37,00 em Dinheiro"
+  → setRecarregar(+1) → GET /api/painel de novo (os números continuam calculados pela API)
+```
+
+### As peças
+
+| Arquivo | Papel |
+|---|---|
+| `Minhapi/Hubs/PainelHub.cs` | O "canal" em `/hubs/painel`. Tem `[Authorize(Roles = "Administrador")]`, então o Caixa não consegue nem conectar. |
+| `Minhapi/Services/NotificacaoService.cs` | Monta a frase do aviso e envia. Se o envio falhar, só registra no log: a venda já foi gravada e não pode falhar por causa do aviso. |
+| `Minhapi/Program.cs` | `AddSignalR()`, `MapHub<PainelHub>("/hubs/painel")` e a leitura do token pela URL (abaixo). |
+| `Frontend/frontend/src/hooks/usePainelTempoReal.ts` | Conecta com `@microsoft/signalr`, reconecta sozinho e devolve o estado para o indicador. |
+
+**O token na URL:** o navegador não deixa mandar o cabeçalho `Authorization` numa conexão WebSocket. Por isso o cliente do SignalR manda o JWT como `?access_token=...`. No `Program.cs`, o evento `OnMessageReceived` lê esse parâmetro **só para endereços que começam com `/hubs`**, e as rotas da API continuam exigindo o cabeçalho. O log da API não grava a URL (nível `Warning` para `Microsoft.AspNetCore`), então o token não aparece no log.
+
+### Testado
+
+- Com o cliente SignalR pelo Node (13 verificações):
+  - sem token dá 401 e o Caixa dá 403; o Administrador conecta;
+  - chegam avisos de venda paga (com número e valor), estorno e cancelamento (com o nome do operador);
+  - um pagamento recusado (valor menor) **não** gera aviso;
+  - estoque mínimo: nada enquanto a bebida está acima do mínimo, um aviso ao chegar nele, e nada nas vendas seguintes.
+- No navegador, com duas janelas (Edge, automatizado):
+  - o Admin abre o painel ("Ao vivo"), e o Caixa faz uma venda de R$ 37,00 só pelo teclado na outra janela;
+  - o aviso aparece no painel do Admin em cerca de 0,1 s e o faturamento muda de R$ 776,00 para R$ 813,00;
+  - simulando a rede caindo, o indicador vai para "Reconectando…" e volta para "Ao vivo".
+
+### Perguntas prováveis do professor
+
+1. **"O SignalR manda os números novos do painel?"** Não. Ele manda só o aviso ("venda paga"), e o painel pede os números de novo pela rota normal (`GET /api/painel`). Assim o cálculo continua num lugar só, e não existe um segundo caminho para o dinheiro.
+2. **"E se o aviso falhar? A venda é perdida?"** Não. O aviso é enviado depois do `Commit`, e o `NotificacaoService` captura qualquer erro e só registra no log. No pior caso o painel fica sem o aviso até o próximo "Atualizar".
+3. **"Como o hub sabe quem é o usuário, se WebSocket não tem cabeçalho?"** O token vai em `?access_token=` e o `OnMessageReceived` do JwtBearer o coloca no lugar do cabeçalho, só para `/hubs`. A validação depois é a mesma das rotas: assinatura, validade e role.
+4. **"Por que avisar o estoque mínimo só uma vez?"** Porque a regra é "quando atinge". A conta é `estoque <= mínimo && estoque + quantidade vendida > mínimo`, ou seja, foi esta venda que cruzou a linha. Sem isso o dono receberia um aviso a cada lata vendida depois.
+5. **"O que acontece se a API reiniciar com o painel aberto?"** O `withAutomaticReconnect` tenta de novo na hora, depois em 2 s, 5 s e então a cada 10 s, sem desistir, e o indicador mostra "Reconectando…". Quando a API volta, a conexão é refeita sozinha.

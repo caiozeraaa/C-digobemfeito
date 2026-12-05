@@ -40,3 +40,9 @@ export interface Painel {
 }
 
 export type PeriodoPainel = 'hoje' | '7' | '30'
+
+// Aviso em tempo real (SignalR) enviado pela API quando os números do painel mudam
+export interface AvisoPainel {
+  tipo: 'VendaPaga' | 'VendaCancelada' | 'VendaEstornada' | 'EstoqueMinimo'
+  mensagem: string
+}

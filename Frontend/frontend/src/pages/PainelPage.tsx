@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import CabecalhoPagina from '../components/comum/CabecalhoPagina'
 import { Carregando, ErroEstado, Vazio } from '../components/comum/Estados'
 import GraficoFaturamento from '../components/painel/GraficoFaturamento'
@@ -7,13 +7,15 @@ import ListaBarras from '../components/painel/ListaBarras'
 import PerdasDoDia from '../components/painel/PerdasDoDia'
 import { painelService } from '../services/painelService'
 import { useToast } from '../context/ToastContext'
+import { usePainelTempoReal, type EstadoConexao } from '../hooks/usePainelTempoReal'
 import { mensagemDeErro } from '../utils/erros'
 import { formatarMoeda } from '../utils/formatadores'
-import type { Painel, PeriodoPainel } from '../types/Painel'
+import type { AvisoPainel, Painel, PeriodoPainel } from '../types/Painel'
 import '../styles/painel.css'
 
 const ROTULO_PERIODO: Record<PeriodoPainel, string> = { hoje: 'hoje', '7': 'últimos 7 dias', '30': 'últimos 30 dias' }
 const ICONE_REFEICAO = ['🍽️', '🍱', '🥘']
+const ROTULO_CONEXAO: Record<EstadoConexao, string> = { conectando: 'Conectando…', 'ao-vivo': 'Ao vivo', reconectando: 'Reconectando…' }
 
 // Painel do Dono (só Administrador): indicadores da seção 4.6, todos calculados pela API
 function PainelPage() {
@@ -23,6 +25,13 @@ function PainelPage() {
   const [recarregar, setRecarregar] = useState(0)
   const [exportando, setExportando] = useState(false)
   const mostrarToast = useToast()
+
+  // Tempo real: a API avisa pelo SignalR e o painel busca os números de novo (quem calcula continua sendo a API)
+  const aoAvisar = useCallback((aviso: AvisoPainel) => {
+    mostrarToast(aviso.mensagem, aviso.tipo === 'VendaPaga' ? 'sucesso' : 'alerta')
+    setRecarregar((n) => n + 1)
+  }, [mostrarToast])
+  const conexao = usePainelTempoReal(aoAvisar)
 
   useEffect(() => {
     let ativo = true
@@ -45,6 +54,9 @@ function PainelPage() {
 
   const acoes = (
     <>
+      <span className={`ao-vivo conexao-${conexao}`} role="status" title="Atualização automática pelo SignalR">
+        <i aria-hidden="true" />{ROTULO_CONEXAO[conexao]}
+      </span>
       <select className="select-filtro" aria-label="Período" value={periodo} onChange={(e) => { setPainel(null); setPeriodo(e.target.value as PeriodoPainel) }}>
         <option value="hoje">Hoje</option>
         <option value="7">7 dias</option>

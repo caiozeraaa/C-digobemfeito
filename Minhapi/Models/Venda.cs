@@ -22,6 +22,14 @@ public static class FormasPagamento
     public const string Credito = "Credito";
 
     public static readonly string[] Todas = { Dinheiro, Pix, Debito, Credito };
+
+    // Como mostrar para pessoas (o banco guarda sem acento)
+    public static string? Rotulo(string? forma) => forma switch
+    {
+        Debito => "Débito",
+        Credito => "Crédito",
+        _ => forma,
+    };
 }
 
 // Um atendimento (a "comanda"). Pode ter várias refeições e bebidas, ou só bebidas.

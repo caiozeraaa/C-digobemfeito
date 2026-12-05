@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.FileProviders;
 using System.Text;
 using Minhaapi.Data;
+using Minhaapi.Hubs;
 using Minhaapi.Repositories;
 using Minhaapi.Services;
 
@@ -28,6 +29,10 @@ builder.Services.AddScoped<IFotoService, FotoService>();
 builder.Services.AddScoped<IPainelRepository, PainelRepository>();
 builder.Services.AddScoped<IPainelService, PainelService>();
 builder.Services.AddScoped<IExportacaoService, ExportacaoService>();
+builder.Services.AddScoped<INotificacaoService, NotificacaoService>();
+
+// Tempo real: o painel do dono recebe avisos pelo SignalR (Hubs/PainelHub.cs)
+builder.Services.AddSignalR();
 builder.Services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
 
 // 2. Banco de Dados
@@ -78,6 +83,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         ValidAudience = builder.Configuration["Jwt:Audience"],
         ValidateLifetime = true
     };
+    // O navegador não consegue mandar o cabeçalho Authorization numa conexão WebSocket.
+    // O cliente do SignalR manda o token na URL (?access_token=...), e aqui ele é lido,
+    // SÓ para os endereços /hubs. As rotas normais da API continuam exigindo o cabeçalho.
+    opt.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = contexto =>
+        {
+            var token = contexto.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(token) && contexto.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                contexto.Token = token;
+            return Task.CompletedTask;
+        }
+    };
 });
 
 // Rede de segurança: toda rota exige usuário logado, mesmo se alguém esquecer o [Authorize].
@@ -116,4 +134,5 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseAuthorization();   // 2º você pode entrar?
 app.MapControllers();
+app.MapHub<PainelHub>("/hubs/painel");
 app.Run();

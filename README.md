@@ -3,14 +3,14 @@
 Sistema web de atendimento, caixa e estoque para uma churrascaria self-service que cobra por refeição e por proteína.
 Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 
-> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, histórico de vendas e painel do dono (faturamento, ticket médio, formas de pagamento, estoque baixo e perdas do dia). Extra: exportação de vendas e perdas em CSV para o Excel.
+> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, histórico de vendas e painel do dono (faturamento, ticket médio, formas de pagamento, estoque baixo e perdas do dia). Extras: exportação de vendas e perdas em CSV para o Excel e painel em tempo real com SignalR.
 
 ## Tecnologias
 
 | Parte | Tecnologia |
 |---|---|
-| Backend (`/Minhapi`) | .NET 8 (ASP.NET Core Web API), Entity Framework Core 8 + Pomelo (MySQL), JWT, BCrypt |
-| Frontend (`/Frontend/frontend`) | React 19 + TypeScript + Vite, axios, React Router, Recharts |
+| Backend (`/Minhapi`) | .NET 8 (ASP.NET Core Web API), Entity Framework Core 8 + Pomelo (MySQL), JWT, BCrypt, SignalR |
+| Frontend (`/Frontend/frontend`) | React 19 + TypeScript + Vite, axios, React Router, Recharts, SignalR |
 | Banco | MySQL Community Server 8 |
 
 ## Pré-requisitos
