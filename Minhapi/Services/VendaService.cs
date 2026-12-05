@@ -34,12 +34,14 @@ public class VendaService : IVendaService
     private readonly IConfiguracaoRepository _configuracoes;
     private readonly IAutorizacaoService _autorizacao;
     private readonly INotificacaoService _notificacao;
+    private readonly IEmailVendaService _emails;
 
     public VendaService(IVendaRepository vendas, IProdutoRepository produtos, IClienteRepository clientes,
         IUsuarioRepository usuarios, IConfiguracaoRepository configuracoes, IAutorizacaoService autorizacao,
-        INotificacaoService notificacao)
+        INotificacaoService notificacao, IEmailVendaService emails)
     {
         _notificacao = notificacao;
+        _emails = emails;
         _vendas = vendas;
         _produtos = produtos;
         _clientes = clientes;
@@ -323,6 +325,8 @@ public class VendaService : IVendaService
 
         var resposta = MontarDetalhe(venda);
         _notificacao.VendaPaga(resposta); // depois do Commit: o painel recarrega com a venda já gravada
+        if (!string.IsNullOrWhiteSpace(venda.Cliente?.Email))
+            _emails.Comprovante(resposta, venda.Cliente.Email); // só entra na fila; o envio é em segundo plano
         return resposta;
     }
 
@@ -359,6 +363,7 @@ public class VendaService : IVendaService
 
         var resposta = MontarDetalhe(venda);
         _notificacao.VendaCancelada(resposta);
+        _emails.AlertaCancelamento(resposta);
         return resposta;
     }
 
@@ -397,6 +402,7 @@ public class VendaService : IVendaService
 
         var resposta = MontarDetalhe(venda);
         _notificacao.VendaEstornada(resposta);
+        _emails.AlertaEstorno(resposta);
         return resposta;
     }
 

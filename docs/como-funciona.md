@@ -453,3 +453,69 @@ Painel do Administrador (usePainelTempoReal)
 3. **"Como o hub sabe quem é o usuário, se WebSocket não tem cabeçalho?"** O token vai em `?access_token=` e o `OnMessageReceived` do JwtBearer o coloca no lugar do cabeçalho, só para `/hubs`. A validação depois é a mesma das rotas: assinatura, validade e role.
 4. **"Por que avisar o estoque mínimo só uma vez?"** Porque a regra é "quando atinge". A conta é `estoque <= mínimo && estoque + quantidade vendida > mínimo`, ou seja, foi esta venda que cruzou a linha. Sem isso o dono receberia um aviso a cada lata vendida depois.
 5. **"O que acontece se a API reiniciar com o painel aberto?"** O `withAutomaticReconnect` tenta de novo na hora, depois em 2 s, 5 s e então a cada 10 s, sem desistir, e o indicador mostra "Reconectando…". Quando a API volta, a conexão é refeita sozinha.
+
+## E-mail na venda (extra)
+
+- **Ao pagar** uma venda com cliente que tem e-mail, o cliente recebe o **comprovante**: itens, total e forma de pagamento (no dinheiro, também o recebido e o troco).
+- **Cancelamento** (com itens) e **estorno** mandam um **alerta para o e-mail do administrador**, com valor, quem fez, quem autorizou e o motivo. Cancelar um atendimento vazio não gera alerta, porque não houve perda (a mesma regra das "Perdas de hoje").
+- Venda no Balcão (sem cliente) ou com cliente sem e-mail não envia nada.
+
+### Caminho
+
+```
+POST /api/vendas/12/pagar → VendaService.Pagar
+  grava e faz o Commit
+  → EmailVendaService.Comprovante(venda, email)   monta o texto e o HTML
+      → FilaDeEmails.Enfileirar(mensagem)         só coloca na fila: instantâneo
+  ← 200 para o caixa (sem esperar o Gmail)
+
+FilaDeEmails (BackgroundService, roda em segundo plano)
+  → IEmailService.EnviarAsync
+      modo "Log":  EmailLogService escreve o e-mail no console da API
+      modo "Smtp": EmailSmtpService envia com MailKit (smtp.gmail.com:587, STARTTLS)
+  se der erro → registra no log; a venda continua paga
+```
+
+### As peças
+
+| Arquivo | Papel |
+|---|---|
+| `Services/EmailService.cs` | `IEmailService` (a única abstração de e-mail, que o 2FA também vai usar), a configuração e os dois modos: `EmailLogService` e `EmailSmtpService`. |
+| `Services/FilaDeEmails.cs` | Fila em memória (`Channel`) e um `BackgroundService` que envia um por um. |
+| `Services/EmailVendaService.cs` | Monta o comprovante e os alertas, em texto e HTML com as cores da marca. Nome do cliente e motivo passam por `HtmlEncode`. |
+| `Program.cs` | Lê a seção `Email` e escolhe o modo. Se o modo for `Smtp` e a senha estiver vazia, a API nem sobe e explica o porquê. |
+
+### Configuração (seção `Email`)
+
+| Chave | Exemplo | Onde fica |
+|---|---|---|
+| `Modo` | `Log` ou `Smtp` | `appsettings.json` (padrão `Log`) |
+| `Host`, `Porta`, `UsarStartTls` | `smtp.gmail.com`, `587`, `true` | `appsettings.json` |
+| `Usuario`, `Remetente` | a conta do Gmail do projeto | `appsettings.Development.json` |
+| `Senha` | senha de app do Gmail (16 letras) | **só** `appsettings.Development.json` (fora do Git) |
+| `EmailAdministrador` | quem recebe os alertas | `appsettings.Development.json` |
+
+Trocar o Gmail por outro provedor (Brevo, por exemplo) é só mudar esses valores. O passo a passo do Gmail está no README.
+
+Os clientes de exemplo do seed usam e-mails em `example.com`, um domínio reservado que não entrega para ninguém. Assim, com o envio ligado, a demo nunca manda e-mail para uma pessoa real por engano. Para ver o comprovante chegando, cadastre um cliente com o seu e-mail.
+
+### Testado
+
+- **Modo Log (10 verificações):**
+  - o pagamento com cliente gera o e-mail no console, com os itens (`1× Refeição no local (4 proteínas)`), `Total: R$ 37,00` e `Troco R$ 13,00`;
+  - o Balcão não gera e-mail;
+  - estorno e cancelamento com itens geram alerta para o admin, com motivo, quem pediu e quem autorizou;
+  - o cancelamento vazio não gera alerta;
+  - o pagamento levou 24 ms, porque o e-mail vai para a fila.
+- **Modo Smtp contra um servidor SMTP falso local:**
+  - a mensagem chegou com remetente, assunto e as partes `text/plain` e `text/html`;
+  - com o servidor desligado, o pagamento continuou 200 e "Paga", e o erro foi só para o log.
+- **Não testado:** o envio pelo Gmail de verdade, que depende da senha de app da conta do projeto.
+
+### Perguntas prováveis do professor
+
+1. **"Se o Gmail cair, a venda dá erro?"** Não. O e-mail é enviado depois do `Commit`, e numa fila em segundo plano. O `Pagar` só coloca a mensagem na fila e responde. Se o envio falhar, o `FilaDeEmails` registra o erro no log, e a venda já está gravada.
+2. **"Por que uma fila e não enviar direto no Pagar?"** Falar com o Gmail leva de 1 a 3 segundos. Enviando direto, o caixa esperaria esse tempo a cada venda, com a fila de clientes parada. Com a fila, o pagamento responde em milissegundos.
+3. **"Onde está a senha do e-mail?"** No `appsettings.Development.json`, que está no `.gitignore`. É uma **senha de app** do Gmail, que só serve para enviar e-mail e pode ser revogada a qualquer momento, sem trocar a senha da conta.
+4. **"O que é o modo Log?"** Um modo em que nada é enviado: o e-mail completo aparece no console da API. Serve para desenvolver sem spam e como reserva na apresentação, caso a rede da sala bloqueie o Gmail. Troca-se só `Email:Modo` no appsettings.
+5. **"Por que MailKit e não o SmtpClient do .NET?"** A própria Microsoft marca o `SmtpClient` como não recomendado para código novo e indica o MailKit. A versão usada (5.0) tem build para .NET 8, conferido antes de instalar.

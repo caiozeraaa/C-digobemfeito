@@ -3,13 +3,13 @@
 Sistema web de atendimento, caixa e estoque para uma churrascaria self-service que cobra por refeição e por proteína.
 Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 
-> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, histórico de vendas e painel do dono (faturamento, ticket médio, formas de pagamento, estoque baixo e perdas do dia). Extras: exportação de vendas e perdas em CSV para o Excel e painel em tempo real com SignalR.
+> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, histórico de vendas e painel do dono (faturamento, ticket médio, formas de pagamento, estoque baixo e perdas do dia). Extras: exportação de vendas e perdas em CSV para o Excel, painel em tempo real com SignalR e e-mail na venda (comprovante para o cliente e alertas para o dono).
 
 ## Tecnologias
 
 | Parte | Tecnologia |
 |---|---|
-| Backend (`/Minhapi`) | .NET 8 (ASP.NET Core Web API), Entity Framework Core 8 + Pomelo (MySQL), JWT, BCrypt, SignalR |
+| Backend (`/Minhapi`) | .NET 8 (ASP.NET Core Web API), Entity Framework Core 8 + Pomelo (MySQL), JWT, BCrypt, SignalR, MailKit (e-mail) |
 | Frontend (`/Frontend/frontend`) | React 19 + TypeScript + Vite, axios, React Router, Recharts, SignalR |
 | Banco | MySQL Community Server 8 |
 
@@ -66,6 +66,29 @@ npm run dev
 
 O front abre em `http://localhost:5173`. A porta é fixa, porque o CORS da API libera só ela.
 Se a API estiver em outro endereço, copie `Frontend/frontend/.env.example` para `Frontend/frontend/.env` e ajuste `VITE_API_URL`.
+
+## E-mail (opcional)
+
+Por padrão o e-mail fica no **modo Log**: nada é enviado, e cada e-mail (comprovante da venda, alerta de cancelamento ou estorno) aparece completo no console da API. O sistema funciona inteiro assim.
+
+Para enviar de verdade pelo Gmail:
+1. Use uma conta do Gmail **só para o projeto** e ative a **verificação em duas etapas** nela.
+2. Em https://myaccount.google.com/apppasswords, crie uma **senha de app** (16 letras).
+3. No `Minhapi/appsettings.Development.json` (que não vai para o Git), preencha:
+
+```json
+"Email": {
+  "Modo": "Smtp",
+  "Usuario": "conta.do.projeto@gmail.com",
+  "Senha": "a senha de app, sem espaços",
+  "Remetente": "conta.do.projeto@gmail.com",
+  "EmailAdministrador": "quem recebe os alertas"
+}
+```
+
+4. Reinicie a API. O console mostra `E-mail: modo Smtp (smtp.gmail.com:587)`.
+
+Os clientes de exemplo usam e-mails `@example.com`, que não entregam para ninguém. Para ver um comprovante chegando, cadastre um cliente com o seu e-mail e faça uma venda para ele.
 
 ## Usuários de teste
 

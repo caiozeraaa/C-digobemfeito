@@ -31,6 +31,22 @@ builder.Services.AddScoped<IPainelService, PainelService>();
 builder.Services.AddScoped<IExportacaoService, ExportacaoService>();
 builder.Services.AddScoped<INotificacaoService, NotificacaoService>();
 
+// E-mail (seção "Email" do appsettings). Modo "Log" escreve no console; "Smtp" envia de verdade.
+var configEmail = builder.Configuration.GetSection("Email").Get<ConfiguracaoEmail>() ?? new ConfiguracaoEmail();
+if (configEmail.EnviaDeVerdade && string.IsNullOrWhiteSpace(configEmail.Senha))
+    throw new InvalidOperationException(
+        "Email:Modo é \"Smtp\", mas Email:Senha está vazia. Coloque a senha de app no appsettings.Development.json ou use Email:Modo = \"Log\".");
+builder.Services.AddSingleton(configEmail);
+if (configEmail.EnviaDeVerdade)
+    builder.Services.AddSingleton<IEmailService, EmailSmtpService>();
+else
+    builder.Services.AddSingleton<IEmailService, EmailLogService>();
+// A fila é um serviço único que também roda em segundo plano (BackgroundService)
+builder.Services.AddSingleton<FilaDeEmails>();
+builder.Services.AddSingleton<IFilaDeEmails>(sp => sp.GetRequiredService<FilaDeEmails>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<FilaDeEmails>());
+builder.Services.AddScoped<IEmailVendaService, EmailVendaService>();
+
 // Tempo real: o painel do dono recebe avisos pelo SignalR (Hubs/PainelHub.cs)
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
@@ -119,6 +135,7 @@ if (app.Environment.IsDevelopment())
     db.Database.Migrate();
     SeedDados.Executar(db, app.Logger, app.Environment.ContentRootPath);
 }
+app.Logger.LogInformation("E-mail: modo {Modo}.", configEmail.EnviaDeVerdade ? $"Smtp ({configEmail.Host}:{configEmail.Porta})" : "Log (não envia, escreve no console)");
 
 app.UseCors("FrontendPolicy");
 app.UseAuthentication();  // 1º quem é você?

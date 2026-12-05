@@ -92,16 +92,18 @@ public static class SeedDados
     }
 
     // Clientes de exemplo (os mesmos do protótipo). Telefone guardado só com dígitos.
+    // E-mails em example.com, domínio reservado que não entrega para ninguém: com o e-mail
+    // ligado de verdade, a demo nunca manda comprovante para uma pessoa real por engano.
     private static void GarantirClientes(AppDbContext db, ILogger logger)
     {
         var clientes = new[]
         {
-            new Cliente { Nome = "Carlos Mendes", Telefone = "11988881234", Email = "carlos.mendes@email.com", Cpf = "12345678900",
+            new Cliente { Nome = "Carlos Mendes", Telefone = "11988881234", Email = "carlos.mendes@example.com", Cpf = "12345678900",
                           Cep = "04567890", Logradouro = "Rua das Acácias", Numero = "120", Bairro = "Vila Nova", Cidade = "São Paulo", Ativo = true },
-            new Cliente { Nome = "Fernanda Ribeiro", Telefone = "11977774321", Email = "fernanda.ribeiro@gmail.com", Ativo = true },
+            new Cliente { Nome = "Fernanda Ribeiro", Telefone = "11977774321", Email = "fernanda.ribeiro@example.com", Ativo = true },
             new Cliente { Nome = "João Pereira", Telefone = "11966669876", Cep = "04001002", Logradouro = "Av. Brasil", Numero = "1500",
                           Bairro = "Jardins", Cidade = "São Paulo", Ativo = true },
-            new Cliente { Nome = "Mariana Castro", Telefone = "11955552468", Email = "mariana.castro@hotmail.com", Ativo = true },
+            new Cliente { Nome = "Mariana Castro", Telefone = "11955552468", Email = "mariana.castro@example.com", Ativo = true },
             new Cliente { Nome = "Pedro Alves", Telefone = "11944441357", Ativo = false }, // exemplo de cliente desativado
             new Cliente { Nome = "Luciana Dias", Telefone = "11933339753", Ativo = true },
         };
