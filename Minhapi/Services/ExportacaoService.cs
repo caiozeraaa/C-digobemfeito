@@ -57,7 +57,7 @@ public class ExportacaoService : IExportacaoService
 
     public ArquivoCsv Perdas(string? periodo)
     {
-        var (de, ate) = PainelService.Intervalo(periodo);
+        var (de, ate) = _painel.Intervalo(periodo);
         var perdas = _painel.Perdas(de, ate);
 
         var csv = new GeradorCsv();

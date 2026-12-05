@@ -22,6 +22,83 @@ namespace Minhapi.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("Minhaapi.models.Caixa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AbertoEm")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("aberto_em");
+
+                    b.Property<int>("AbertoPorId")
+                        .HasColumnType("int")
+                        .HasColumnName("aberto_por_id");
+
+                    b.Property<DateOnly>("DataOperacional")
+                        .HasColumnType("date")
+                        .HasColumnName("data_operacional");
+
+                    b.Property<decimal?>("Diferenca")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("diferenca");
+
+                    b.Property<DateTime?>("FechadoEm")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("fechado_em");
+
+                    b.Property<int?>("FechadoPorId")
+                        .HasColumnType("int")
+                        .HasColumnName("fechado_por_id");
+
+                    b.Property<decimal>("SaldoInicial")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("saldo_inicial");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("status");
+
+                    b.Property<int?>("UnicoAberto")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasColumnName("unico_aberto")
+                        .HasComputedColumnSql("(CASE WHEN status = 'Aberto' THEN 1 ELSE NULL END)", true);
+
+                    b.Property<decimal?>("ValorContado")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor_contado");
+
+                    b.Property<decimal?>("ValorEsperado")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor_esperado");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AbertoPorId");
+
+                    b.HasIndex("DataOperacional")
+                        .HasDatabaseName("idx_caixas_data");
+
+                    b.HasIndex("FechadoPorId");
+
+                    b.HasIndex("UnicoAberto")
+                        .IsUnique()
+                        .HasDatabaseName("ux_caixas_um_aberto");
+
+                    b.ToTable("caixas", (string)null);
+                });
+
             modelBuilder.Entity("Minhaapi.models.Cliente", b =>
                 {
                     b.Property<int>("Id")
@@ -100,6 +177,15 @@ namespace Minhapi.Migrations
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("ficha_obrigatoria");
 
+                    b.Property<decimal>("LimiteSangria")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("limite_sangria");
+
+                    b.Property<bool>("SuprimentoExigeSenha")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("suprimento_exige_senha");
+
                     b.Property<bool>("VenderSemEstoque")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("vender_sem_estoque");
@@ -121,6 +207,10 @@ namespace Minhapi.Migrations
                     b.Property<int>("AutorizadoPorId")
                         .HasColumnType("int")
                         .HasColumnName("autorizado_por_id");
+
+                    b.Property<int?>("CaixaId")
+                        .HasColumnType("int")
+                        .HasColumnName("caixa_id");
 
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("datetime(6)")
@@ -152,6 +242,8 @@ namespace Minhapi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AutorizadoPorId");
+
+                    b.HasIndex("CaixaId");
 
                     b.HasIndex("SolicitadoPorId");
 
@@ -263,6 +355,115 @@ namespace Minhapi.Migrations
                     b.ToTable("itens_venda", (string)null);
                 });
 
+            modelBuilder.Entity("Minhaapi.models.MovimentacaoEstoque", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("criado_em");
+
+                    b.Property<int>("EstoqueDepois")
+                        .HasColumnType("int")
+                        .HasColumnName("estoque_depois");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("motivo");
+
+                    b.Property<int>("ProdutoId")
+                        .HasColumnType("int")
+                        .HasColumnName("produto_id");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("int")
+                        .HasColumnName("quantidade");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<int?>("VendaId")
+                        .HasColumnType("int")
+                        .HasColumnName("venda_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("VendaId");
+
+                    b.HasIndex("ProdutoId", "CriadoEm")
+                        .HasDatabaseName("idx_mov_estoque_produto");
+
+                    b.ToTable("movimentacoes_estoque", (string)null);
+                });
+
+            modelBuilder.Entity("Minhaapi.models.MovimentoCaixa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AutorizadoPorId")
+                        .HasColumnType("int")
+                        .HasColumnName("autorizado_por_id");
+
+                    b.Property<int>("CaixaId")
+                        .HasColumnType("int")
+                        .HasColumnName("caixa_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("motivo");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutorizadoPorId");
+
+                    b.HasIndex("CaixaId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("movimentos_caixa", (string)null);
+                });
+
             modelBuilder.Entity("Minhaapi.models.Produto", b =>
                 {
                     b.Property<int>("Id")
@@ -334,6 +535,10 @@ namespace Minhapi.Migrations
                     b.Property<DateTime?>("ApresentadaEm")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("apresentada_em");
+
+                    b.Property<int?>("CaixaId")
+                        .HasColumnType("int")
+                        .HasColumnName("caixa_id");
 
                     b.Property<DateTime?>("CanceladaEm")
                         .HasColumnType("datetime(6)")
@@ -408,6 +613,8 @@ namespace Minhapi.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CaixaId");
+
                     b.HasIndex("CanceladaPorId");
 
                     b.HasIndex("CancelamentoAutorizadoPorId");
@@ -479,6 +686,20 @@ namespace Minhapi.Migrations
                     b.ToTable("usuarios", (string)null);
                 });
 
+            modelBuilder.Entity("Minhaapi.models.Caixa", b =>
+                {
+                    b.HasOne("Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AbertoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("FechadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Minhaapi.models.Estorno", b =>
                 {
                     b.HasOne("Usuario", null)
@@ -486,6 +707,11 @@ namespace Minhapi.Migrations
                         .HasForeignKey("AutorizadoPorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Minhaapi.models.Caixa", null)
+                        .WithMany()
+                        .HasForeignKey("CaixaId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Usuario", null)
                         .WithMany()
@@ -536,8 +762,53 @@ namespace Minhapi.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Minhaapi.models.MovimentacaoEstoque", b =>
+                {
+                    b.HasOne("Minhaapi.models.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Minhaapi.models.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Minhaapi.models.MovimentoCaixa", b =>
+                {
+                    b.HasOne("Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AutorizadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Minhaapi.models.Caixa", null)
+                        .WithMany()
+                        .HasForeignKey("CaixaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Minhaapi.models.Venda", b =>
                 {
+                    b.HasOne("Minhaapi.models.Caixa", null)
+                        .WithMany()
+                        .HasForeignKey("CaixaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Usuario", null)
                         .WithMany()
                         .HasForeignKey("CanceladaPorId")

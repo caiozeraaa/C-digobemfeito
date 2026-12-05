@@ -17,7 +17,24 @@ public static class SeedDados
         GarantirConfiguracao(db);
         GarantirProdutos(db, logger, pastaProjeto);
         GarantirClientes(db, logger);
-        SeedHistorico.Executar(db, logger); // 30 dias de vendas, só num banco sem vendas
+        GarantirHistoricoEstoque(db);
+        SeedHistorico.Executar(db, logger); // 30 dias de vendas e caixas, só num banco sem vendas
+    }
+
+    // O estoque das bebidas do seed aparece no histórico como a primeira entrada (só se o histórico estiver vazio)
+    private static void GarantirHistoricoEstoque(AppDbContext db)
+    {
+        if (db.MovimentacoesEstoque.Any()) return;
+        var admin = db.Usuarios.FirstOrDefault(u => u.Email == "admin@churrascaria.com");
+        if (admin == null) return;
+        var quando = DateTime.Now.Date.AddDays(-29).AddHours(8); // antes do 1º caixa do histórico e dentro da janela de 30 dias
+        foreach (var bebida in db.Produtos.Where(p => p.Categoria == Categorias.Bebida && p.Estoque > 0).ToList())
+            db.MovimentacoesEstoque.Add(new MovimentacaoEstoque
+            {
+                ProdutoId = bebida.Id, Tipo = TiposMovimentacaoEstoque.Entrada, Quantidade = bebida.Estoque!.Value,
+                EstoqueDepois = bebida.Estoque.Value, Motivo = "Estoque inicial (cadastro)", UsuarioId = admin.Id, CriadoEm = quando,
+            });
+        db.SaveChanges();
     }
 
     // Cria o usuário de teste se ele não existir.
@@ -49,7 +66,7 @@ public static class SeedDados
     private static void GarantirConfiguracao(AppDbContext db)
     {
         if (db.Configuracoes.Any()) return;
-        db.Configuracoes.Add(new Configuracao { Id = 1, FichaObrigatoria = false, VenderSemEstoque = false });
+        db.Configuracoes.Add(new Configuracao { Id = 1, FichaObrigatoria = false, VenderSemEstoque = false, LimiteSangria = 200m, SuprimentoExigeSenha = true });
         db.SaveChanges();
     }
 

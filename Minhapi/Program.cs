@@ -50,6 +50,10 @@ builder.Services.AddScoped<IEmailVendaService, EmailVendaService>();
 // Tempo real: o painel do dono recebe avisos pelo SignalR (Hubs/PainelHub.cs)
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
+builder.Services.AddScoped<ICaixaRepository, CaixaRepository>();
+builder.Services.AddScoped<ICaixaService, CaixaService>();
+builder.Services.AddScoped<IEstoqueRepository, EstoqueRepository>();
+builder.Services.AddScoped<IEstoqueService, EstoqueService>();
 
 // 2. Banco de Dados
 // A connection string fica no appsettings.Development.json, que NÃO vai para o Git.

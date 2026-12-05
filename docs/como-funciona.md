@@ -519,3 +519,74 @@ Os clientes de exemplo do seed usam e-mails em `example.com`, um domínio reserv
 3. **"Onde está a senha do e-mail?"** No `appsettings.Development.json`, que está no `.gitignore`. É uma **senha de app** do Gmail, que só serve para enviar e-mail e pode ser revogada a qualquer momento, sem trocar a senha da conta.
 4. **"O que é o modo Log?"** Um modo em que nada é enviado: o e-mail completo aparece no console da API. Serve para desenvolver sem spam e como reserva na apresentação, caso a rede da sala bloqueie o Gmail. Troca-se só `Email:Modo` no appsettings.
 5. **"Por que MailKit e não o SmtpClient do .NET?"** A própria Microsoft marca o `SmtpClient` como não recomendado para código novo e indica o MailKit. A versão usada (5.0) tem build para .NET 8, conferido antes de instalar.
+
+## Caixa e estoque: operação (backend)
+
+Esta fase não vale ponto, mas é o centro do negócio: o dinheiro da gaveta e as bebidas da geladeira precisam bater.
+
+### Regras (seções 4.4 e 4.5)
+
+| Regra | Como ficou |
+|---|---|
+| 24. Um caixa aberto por vez; atendimento só com caixa aberto | `POST /api/caixas/abrir` com o saldo inicial (troco da gaveta). Garantido em dois lugares: o service confere, e o **banco** tem um índice único numa coluna calculada (`unico_aberto` = 1 só no caixa aberto). Abrir atendimento com o caixa fechado dá **409**. |
+| 25. Dia operacional = data da abertura do caixa | O atendimento recebe a `data_operacional` **do caixa**, não do relógio. Um caixa que passa da meia-noite continua no mesmo dia (numeração `#001`, painel e CSV). |
+| 26. Sangria livre até o limite | O limite (`limite_sangria`, padrão R$ 200,00) vale para a **soma** das sangrias do caixa. A sangria que passaria do limite pede e-mail e senha do Administrador. |
+| 27. Suprimento com Administrador | Configurável (`suprimento_exige_senha`, padrão ligado). |
+| 28. Fechamento cego | `GET /api/caixas/atual` devolve a lista de vendas e estornos **sem valores** e não traz o esperado. Só a resposta do `POST /api/caixas/atual/fechar`, que recebe o valor contado, mostra esperado e diferença. |
+| 29. Esperado em dinheiro | saldo inicial + vendas em dinheiro + suprimentos − sangrias − estornos em dinheiro **feitos naquele caixa** |
+| 30. Só fecha sem atendimento em aberto; valores congelados | Com atendimento Aberto ou Apresentado: 409. Esperado, contado e diferença são **gravados** no caixa e nunca recalculados. |
+| 23. Estoque: entrada, saída e ajuste só pelo Administrador, com histórico de tudo | `movimentacoes_estoque` guarda **toda** mudança: Venda, Devolução (item removido, cancelamento, estorno), Entrada, Saída e Ajuste, com a quantidade (com sinal) e o estoque depois. |
+
+### Caminhos principais
+
+```
+Abrir atendimento   POST /api/vendas
+  VendaService.Abrir → BEGIN → CaixaRepository.TravarAberto()   SELECT ... FROM caixas WHERE status='Aberto' FOR UPDATE
+                     → sem caixa: 409 "O caixa está fechado"
+                     → venda.DataOperacional = caixa.DataOperacional, venda.CaixaId = caixa.Id → COMMIT
+
+Fechar o caixa      POST /api/caixas/atual/fechar { valorContado }
+  CaixaService.Fechar → BEGIN → TravarAberto() → atendimentos em aberto? 409
+                      → esperado = regra 29 → grava contado, esperado, diferença, quem e quando → COMMIT
+                      ← só agora devolve esperado e diferença
+
+Lançar bebida       POST /api/vendas/{id}/bebidas
+  VendaService → EstoqueService.BaixarPorVenda → UPDATE ... WHERE estoque >= q (atômico)
+                                               → INSERT movimentacoes_estoque (Venda, −q, estoque depois)
+               → tudo na MESMA transação do atendimento
+
+Entrada manual      POST /api/estoque/movimentacoes { produtoId, tipo, quantidade, motivo }   (Administrador)
+  EstoqueService.Movimentar → BEGIN → SELECT ... FROM produtos WHERE id=… FOR UPDATE
+                            → calcula o novo estoque → UPDATE + INSERT no histórico → COMMIT
+```
+
+**Por que o caixa é "travado" (`FOR UPDATE`)?** Abrir atendimento, estornar, sangria, suprimento e fechamento travam a linha do caixa aberto até o `Commit`. Assim essas ações acontecem uma de cada vez. Sem isso, um atendimento poderia "entrar" num caixa no exato instante em que ele está sendo fechado, e duas sangrias simultâneas poderiam passar juntas do limite.
+
+**Estoque não muda mais pela edição do produto.** O formulário de produto lia o estoque, e o `UPDATE` gravava esse valor de volta. Se uma lata fosse vendida enquanto o dono editava o preço, a baixa da venda era desfeita. Agora o `ProdutoRepository.Update` não grava a coluna `estoque`: o estoque só muda por movimentação, com histórico. O estoque informado no **cadastro** de uma bebida vira a primeira "Entrada".
+
+**Estorno precisa de caixa aberto.** O dinheiro sai da gaveta, então o estorno fica ligado ao caixa aberto (`estornos.caixa_id`) e entra no esperado **dele**, mesmo que a venda tenha sido de outro dia.
+
+**Seed:** cada um dos 30 dias tem o seu caixa. Os dias passados estão fechados, com esperado pela regra 29 e, em alguns dias, uma pequena diferença (como na vida real). O caixa de hoje está aberto, com uma sangria. As bebidas começam com uma "Entrada — estoque inicial" no histórico.
+
+### Testado (46 verificações pela API)
+
+- Visão cega sem valores, segundo caixa recusado, histórico só para o Admin.
+- Esperado gravado igual à fórmula nos 29 caixas fechados.
+- Sangria: livre até R$ 200 somados; acima disso, 403 sem Admin e 200 com Admin. Suprimento com e sem a configuração.
+- Fechamento: recusado com atendimentos abertos; mostra esperado e diferença só depois do valor contado; atendimento, estorno e sangria recusados com o caixa fechado.
+- Novo caixa: a numeração do dia continua; esperado = 120 + 37 = 157; um estorno em dinheiro de uma venda do caixa anterior sai do caixa atual.
+- Concorrência: **6 aberturas simultâneas abrem 1 caixa só**, e **6 sangrias de R$ 60 ao mesmo tempo passam só 3** (limite R$ 200).
+- Estoque:
+  - venda, remoção, entrada, saída e ajuste aparecem no histórico com o estoque depois;
+  - saída maior que o estoque dá 409, e o Caixa recebe 403;
+  - **editar o produto não muda mais o estoque**;
+  - uma bebida nova registra a entrada inicial.
+- Regressão: as 47 verificações do atendimento, as 22 do CSV e as 13 do SignalR continuam passando.
+
+### Perguntas prováveis do professor
+
+1. **"O que é fechamento cego e por que fazer assim?"** O operador conta a gaveta **sem saber** quanto deveria ter. Se ele visse o esperado antes, poderia "ajustar" a contagem para bater e esconder uma diferença. Por isso a API só devolve o esperado na resposta do fechamento, depois de gravar o valor contado.
+2. **"Como vocês garantem um caixa aberto só, se dois clicarem juntos?"** Em dois níveis. O service trava a linha do caixa aberto (`FOR UPDATE`) e confere. E o banco tem a coluna calculada `unico_aberto` (1 quando aberto, NULL quando fechado) com índice único: o MySQL aceita vários NULL, mas não dois 1. Testamos com 6 pedidos simultâneos: abre exatamente 1.
+3. **"Por que gravar o esperado em vez de calcular quando precisar?"** Porque o fechamento é um documento: o que valeu naquele dia tem que continuar igual. Se uma regra mudar ou alguém corrigir um dado depois, o fechamento antigo não pode mudar sozinho.
+4. **"Uma venda paga em dinheiro e estornada entra no esperado?"** Entra duas vezes, com sinais opostos: a venda soma no caixa em que foi paga (o dinheiro entrou), e o estorno subtrai no caixa em que foi feito (o dinheiro saiu). Se for no mesmo caixa, se anulam.
+5. **"Por que o estoque tem uma tabela de histórico se o produto já tem o campo estoque?"** O campo diz **quanto** tem; o histórico diz **por quê**. Com ele dá para explicar qualquer número: vendeu 3, devolveu 3, chegou um fardo de 24, quebraram 2, a contagem deu 40. Cada linha guarda o estoque depois, então dá para conferir a sequência.

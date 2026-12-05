@@ -47,6 +47,7 @@ public class Venda
     public int? ClienteId { get; set; } // null = Balcão
     public Cliente? Cliente { get; set; }
     public int UsuarioId { get; set; }  // quem abriu o atendimento
+    public int? CaixaId { get; set; }   // o caixa aberto quando o atendimento começou (seção 4.5)
 
     public string Status { get; set; } = StatusVenda.Aberta;
 
@@ -111,5 +112,6 @@ public class Estorno
     public bool DevolveuEstoque { get; set; }
     public int SolicitadoPorId { get; set; }
     public int AutorizadoPorId { get; set; }
+    public int? CaixaId { get; set; }   // o caixa de onde o dinheiro saiu (entra no esperado do fechamento)
     public DateTime CriadoEm { get; set; }
 }

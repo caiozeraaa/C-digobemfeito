@@ -14,6 +14,9 @@ public class AppDbContext : DbContext
     public DbSet<Estorno> Estornos => Set<Estorno>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Configuracao> Configuracoes => Set<Configuracao>();
+    public DbSet<Caixa> Caixas => Set<Caixa>();
+    public DbSet<MovimentoCaixa> MovimentosCaixa => Set<MovimentoCaixa>();
+    public DbSet<MovimentacaoEstoque> MovimentacoesEstoque => Set<MovimentacaoEstoque>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -58,6 +61,67 @@ public class AppDbContext : DbContext
             entity.Property(c => c.Id).HasColumnName("id").ValueGeneratedNever();
             entity.Property(c => c.FichaObrigatoria).HasColumnName("ficha_obrigatoria");
             entity.Property(c => c.VenderSemEstoque).HasColumnName("vender_sem_estoque");
+            entity.Property(c => c.LimiteSangria).HasColumnName("limite_sangria").HasPrecision(10, 2);
+            entity.Property(c => c.SuprimentoExigeSenha).HasColumnName("suprimento_exige_senha");
+        });
+
+        // Caixas (fase de operação)
+        modelBuilder.Entity<Caixa>(entity =>
+        {
+            entity.ToTable("caixas");
+            entity.Property(c => c.Id).HasColumnName("id");
+            entity.Property(c => c.DataOperacional).HasColumnName("data_operacional");
+            entity.Property(c => c.Status).HasColumnName("status").HasMaxLength(10).IsRequired();
+            entity.Property(c => c.SaldoInicial).HasColumnName("saldo_inicial").HasPrecision(10, 2);
+            entity.Property(c => c.AbertoPorId).HasColumnName("aberto_por_id");
+            entity.Property(c => c.AbertoEm).HasColumnName("aberto_em");
+            entity.Property(c => c.FechadoPorId).HasColumnName("fechado_por_id");
+            entity.Property(c => c.FechadoEm).HasColumnName("fechado_em");
+            entity.Property(c => c.ValorContado).HasColumnName("valor_contado").HasPrecision(10, 2);
+            entity.Property(c => c.ValorEsperado).HasColumnName("valor_esperado").HasPrecision(10, 2);
+            entity.Property(c => c.Diferenca).HasColumnName("diferenca").HasPrecision(10, 2);
+            // "Um caixa aberto por vez" garantido pelo BANCO: esta coluna calculada vale 1 no caixa
+            // aberto e NULL nos fechados. O índice único aceita vários NULL, mas só um 1.
+            entity.Property<int?>("UnicoAberto").HasColumnName("unico_aberto")
+                .HasComputedColumnSql("(CASE WHEN status = 'Aberto' THEN 1 ELSE NULL END)", stored: true);
+            entity.HasIndex("UnicoAberto").IsUnique().HasDatabaseName("ux_caixas_um_aberto");
+            entity.HasIndex(c => c.DataOperacional).HasDatabaseName("idx_caixas_data");
+            ReferenciaUsuario(entity, c => c.AbertoPorId);
+            ReferenciaUsuario(entity, c => c.FechadoPorId);
+        });
+
+        modelBuilder.Entity<MovimentoCaixa>(entity =>
+        {
+            entity.ToTable("movimentos_caixa");
+            entity.Property(m => m.Id).HasColumnName("id");
+            entity.Property(m => m.CaixaId).HasColumnName("caixa_id");
+            entity.Property(m => m.Tipo).HasColumnName("tipo").HasMaxLength(20).IsRequired();
+            entity.Property(m => m.Valor).HasColumnName("valor").HasPrecision(10, 2);
+            entity.Property(m => m.Motivo).HasColumnName("motivo").HasMaxLength(200).IsRequired();
+            entity.Property(m => m.UsuarioId).HasColumnName("usuario_id");
+            entity.Property(m => m.AutorizadoPorId).HasColumnName("autorizado_por_id");
+            entity.Property(m => m.CriadoEm).HasColumnName("criado_em");
+            entity.HasOne<Caixa>().WithMany().HasForeignKey(m => m.CaixaId).OnDelete(DeleteBehavior.Restrict);
+            ReferenciaUsuario(entity, m => m.UsuarioId);
+            ReferenciaUsuario(entity, m => m.AutorizadoPorId);
+        });
+
+        modelBuilder.Entity<MovimentacaoEstoque>(entity =>
+        {
+            entity.ToTable("movimentacoes_estoque");
+            entity.Property(m => m.Id).HasColumnName("id");
+            entity.Property(m => m.ProdutoId).HasColumnName("produto_id");
+            entity.Property(m => m.Tipo).HasColumnName("tipo").HasMaxLength(20).IsRequired();
+            entity.Property(m => m.Quantidade).HasColumnName("quantidade");
+            entity.Property(m => m.EstoqueDepois).HasColumnName("estoque_depois");
+            entity.Property(m => m.Motivo).HasColumnName("motivo").HasMaxLength(200);
+            entity.Property(m => m.UsuarioId).HasColumnName("usuario_id");
+            entity.Property(m => m.VendaId).HasColumnName("venda_id");
+            entity.Property(m => m.CriadoEm).HasColumnName("criado_em");
+            entity.HasIndex(m => new { m.ProdutoId, m.CriadoEm }).HasDatabaseName("idx_mov_estoque_produto");
+            entity.HasOne<Produto>().WithMany().HasForeignKey(m => m.ProdutoId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Venda>().WithMany().HasForeignKey(m => m.VendaId).OnDelete(DeleteBehavior.Restrict);
+            ReferenciaUsuario(entity, m => m.UsuarioId);
         });
 
         // Atendimentos (vendas). Valores em decimal(10,2): dinheiro nunca em float/double.
@@ -70,6 +134,7 @@ public class AppDbContext : DbContext
             entity.Property(v => v.Ficha).HasColumnName("ficha");
             entity.Property(v => v.ClienteId).HasColumnName("cliente_id");
             entity.Property(v => v.UsuarioId).HasColumnName("usuario_id");
+            entity.Property(v => v.CaixaId).HasColumnName("caixa_id");
             entity.Property(v => v.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
             entity.Property(v => v.Total).HasColumnName("total").HasPrecision(10, 2);
             entity.Property(v => v.FormaPagamento).HasColumnName("forma_pagamento").HasMaxLength(20);
@@ -89,6 +154,7 @@ public class AppDbContext : DbContext
             entity.HasIndex(v => v.Status).HasDatabaseName("idx_vendas_status");
             entity.HasIndex(v => v.Ficha).HasDatabaseName("idx_vendas_ficha");
 
+            entity.HasOne<Caixa>().WithMany().HasForeignKey(v => v.CaixaId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(v => v.Cliente).WithMany().HasForeignKey(v => v.ClienteId).OnDelete(DeleteBehavior.Restrict);
             entity.HasMany(v => v.Itens).WithOne().HasForeignKey(i => i.VendaId).OnDelete(DeleteBehavior.Restrict);
             ReferenciaUsuario(entity, v => v.UsuarioId);
@@ -137,7 +203,9 @@ public class AppDbContext : DbContext
             entity.Property(e => e.DevolveuEstoque).HasColumnName("devolveu_estoque");
             entity.Property(e => e.SolicitadoPorId).HasColumnName("solicitado_por_id");
             entity.Property(e => e.AutorizadoPorId).HasColumnName("autorizado_por_id");
+            entity.Property(e => e.CaixaId).HasColumnName("caixa_id");
             entity.Property(e => e.CriadoEm).HasColumnName("criado_em");
+            entity.HasOne<Caixa>().WithMany().HasForeignKey(e => e.CaixaId).OnDelete(DeleteBehavior.Restrict);
 
             // Índice único: o banco impede um segundo estorno da mesma venda
             entity.HasIndex(e => e.VendaId).IsUnique().HasDatabaseName("ux_estornos_venda");

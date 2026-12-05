@@ -35,11 +35,15 @@ public class VendaService : IVendaService
     private readonly IAutorizacaoService _autorizacao;
     private readonly INotificacaoService _notificacao;
     private readonly IEmailVendaService _emails;
+    private readonly ICaixaRepository _caixas;
+    private readonly IEstoqueService _estoque;
 
     public VendaService(IVendaRepository vendas, IProdutoRepository produtos, IClienteRepository clientes,
         IUsuarioRepository usuarios, IConfiguracaoRepository configuracoes, IAutorizacaoService autorizacao,
-        INotificacaoService notificacao, IEmailVendaService emails)
+        INotificacaoService notificacao, IEmailVendaService emails, ICaixaRepository caixas, IEstoqueService estoque)
     {
+        _caixas = caixas;
+        _estoque = estoque;
         _notificacao = notificacao;
         _emails = emails;
         _vendas = vendas;
@@ -57,7 +61,7 @@ public class VendaService : IVendaService
         if (!filtro.ApenasAbertas)
         {
             // Sem período informado: o dia de hoje
-            var hoje = Hoje();
+            var hoje = DiaOperacional();
             filtro.De ??= filtro.Ate ?? hoje;
             filtro.Ate ??= filtro.De;
         }
@@ -87,15 +91,21 @@ public class VendaService : IVendaService
         if (req.ClienteId is int clienteId)
             ExigirClienteAtivo(clienteId);
 
-        var hoje = Hoje();
-        // O número do dia é "maior número de hoje + 1". Se dois caixas abrirem no mesmo instante,
+        // O número do dia é "maior número do dia + 1". Se dois caixas abrirem no mesmo instante,
         // os dois calculam o mesmo número; o índice único do banco recusa o segundo e tentamos de novo.
         for (var tentativa = 1; ; tentativa++)
         {
+            // Atendimento só com caixa aberto (regra 24). O caixa fica travado até o Commit:
+            // assim ninguém fecha o caixa enquanto este atendimento está sendo criado.
+            using var transacao = _vendas.IniciarTransacao();
+            var caixa = _caixas.TravarAberto()
+                ?? throw new RegraDeNegocioException("O caixa está fechado. Abra o caixa para iniciar atendimentos.");
+            var dia = caixa.DataOperacional; // regra 25: o dia é o da abertura do caixa, mesmo depois da meia-noite
             var venda = new Venda
             {
-                Numero = _vendas.ProximoNumero(hoje),
-                DataOperacional = hoje,
+                Numero = _vendas.ProximoNumero(dia),
+                DataOperacional = dia,
+                CaixaId = caixa.Id,
                 Ficha = req.Ficha,
                 ClienteId = req.ClienteId,
                 UsuarioId = usuarioId,
@@ -106,6 +116,7 @@ public class VendaService : IVendaService
             try
             {
                 _vendas.Adicionar(venda);
+                transacao.Commit();
                 return Detalhe(venda.Id);
             }
             catch (DbUpdateException) when (tentativa < 3)
@@ -171,7 +182,8 @@ public class VendaService : IVendaService
         var config = _configuracoes.Obter();
 
         // Baixa de estoque + item na venda na mesma transação: se algo falhar, o estoque volta
-        if (!_produtos.BaixarEstoque(bebida.Id, req.Quantidade, permitirNegativo: config.VenderSemEstoque))
+        // Baixa atômica + linha no histórico de estoque, na mesma transação do atendimento
+        if (!_estoque.BaixarPorVenda(bebida.Id, req.Quantidade, config.VenderSemEstoque, usuarioId, venda.Id))
             throw new RegraDeNegocioException($"Estoque insuficiente de {bebida.Nome} (disponível: {Math.Max(0, bebida.Estoque ?? 0)}).");
 
         venda.Itens.Add(NovoItem(bebida, req.Quantidade, usuarioId));
@@ -226,7 +238,7 @@ public class VendaService : IVendaService
             r.MotivoRemocao = motivo;
             r.RemovidoAposReceber = aposReceber;
             if (r.Categoria == Categorias.Bebida)
-                _produtos.DevolverEstoque(r.ProdutoId, r.Quantidade); // a bebida volta para a geladeira
+                _estoque.DevolverPorVenda(r.ProdutoId, r.Quantidade, usuarioId, venda.Id, "Item removido"); // volta para a geladeira
         }
         RecalcularTotal(venda);
         _vendas.Salvar();
@@ -350,7 +362,7 @@ public class VendaService : IVendaService
             autorizadoPor = _autorizacao.ValidarAdministrador(req.EmailAdministrador, req.SenhaAdministrador);
         }
         foreach (var bebida in ativos.Where(i => i.Categoria == Categorias.Bebida))
-            _produtos.DevolverEstoque(bebida.ProdutoId, bebida.Quantidade);
+            _estoque.DevolverPorVenda(bebida.ProdutoId, bebida.Quantidade, usuarioId, venda.Id, "Atendimento cancelado");
 
         // Os itens não são marcados como removidos: o total fica guardado como "valor cancelado" (perdas do dia)
         venda.Status = StatusVenda.Cancelada;
@@ -381,9 +393,12 @@ public class VendaService : IVendaService
 
         var motivo = ExigirMotivo(req.Motivo);
         var autorizadoPor = _autorizacao.ValidarAdministrador(req.EmailAdministrador, req.SenhaAdministrador);
+        // O dinheiro do estorno sai da gaveta do caixa aberto (entra no esperado do fechamento, regra 29)
+        var caixa = _caixas.TravarAberto()
+            ?? throw new RegraDeNegocioException("O caixa está fechado. Abra o caixa para fazer o estorno.");
         if (req.DevolverEstoque)
             foreach (var bebida in venda.Itens.Where(i => !i.Removido && i.Categoria == Categorias.Bebida))
-                _produtos.DevolverEstoque(bebida.ProdutoId, bebida.Quantidade);
+                _estoque.DevolverPorVenda(bebida.ProdutoId, bebida.Quantidade, usuarioId, venda.Id, "Estorno da venda");
 
         _vendas.AdicionarEstorno(new Estorno
         {
@@ -393,6 +408,7 @@ public class VendaService : IVendaService
             DevolveuEstoque = req.DevolverEstoque,
             SolicitadoPorId = usuarioId,
             AutorizadoPorId = autorizadoPor,
+            CaixaId = caixa.Id,
             CriadoEm = DateTime.Now,
         });
         venda.Status = StatusVenda.Estornada;
@@ -408,7 +424,8 @@ public class VendaService : IVendaService
 
     // ---------- Apoio ----------
 
-    private static DateOnly Hoje() => DateOnly.FromDateTime(DateTime.Now);
+    // Dia operacional = data do caixa aberto (regra 25); sem caixa aberto, a data de hoje
+    private DateOnly DiaOperacional() => _caixas.Aberto()?.DataOperacional ?? DateOnly.FromDateTime(DateTime.Now);
 
     private static string Moeda(decimal valor) => valor.ToString("C", new System.Globalization.CultureInfo("pt-BR"));
 

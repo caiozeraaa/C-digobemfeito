@@ -28,10 +28,32 @@ public class ProdutoRepository : IProdutoRepository
         _context.SaveChanges();
     }
 
+    // Grava os dados do cadastro, MENOS o estoque. O estoque só muda por movimentação
+    // (venda, devolução, entrada, saída, ajuste), sempre com histórico. Se o Update gravasse
+    // o estoque lido antes, uma venda feita enquanto o dono editava o preço seria desfeita.
     public void Update(Produto p)
     {
         _context.Produtos.Update(p);
+        _context.Entry(p).Property(x => x.Estoque).IsModified = false;
         _context.SaveChanges();
+    }
+
+    // Leitura do estoque direto do banco (dentro da transação, já enxerga a baixa recém-feita)
+    public int EstoqueAtual(int produtoId)
+        => _context.Produtos.AsNoTracking().Where(p => p.Id == produtoId).Select(p => p.Estoque ?? 0).First();
+
+    // Trava a linha do produto até o Commit (movimentação manual: lê, calcula e grava sem ninguém no meio)
+    public Produto? TravarProduto(int produtoId)
+    {
+        _context.Database.ExecuteSqlInterpolated($"SELECT id FROM produtos WHERE id = {produtoId} FOR UPDATE");
+        return _context.Produtos.AsNoTracking().FirstOrDefault(p => p.Id == produtoId);
+    }
+
+    public void DefinirEstoque(int produtoId, int? estoque)
+    {
+        _context.Produtos
+            .Where(p => p.Id == produtoId)
+            .ExecuteUpdate(s => s.SetProperty(p => p.Estoque, estoque));
     }
 
     public void AtualizarFoto(int id, string? nomeArquivo)

@@ -20,6 +20,9 @@ public class PainelResponse
     public int AtendimentosAbertos { get; set; }
     public List<EstoqueBaixoItem> EstoqueBaixo { get; set; } = new();
     public PerdasDoDia PerdasHoje { get; set; } = new();
+
+    // Caixa aberto agora, com o esperado em dinheiro (o dono vê; o operador não). null = caixa fechado
+    public CaixaResponse? SituacaoCaixa { get; set; }
 }
 
 public class QuantidadePorNome

@@ -7,6 +7,7 @@ public interface IPainelService
 {
     PainelResponse Montar(string? periodo);
     PerdasDoDia Perdas(DateOnly de, DateOnly ate);
+    (DateOnly De, DateOnly Ate) Intervalo(string? periodo);
 }
 
 // Indicadores do Painel do Dono (seção 4.6).
@@ -16,17 +17,20 @@ public class PainelService : IPainelService
 {
     private readonly IPainelRepository _repo;
     private readonly IUsuarioRepository _usuarios;
+    private readonly ICaixaService _caixa;
 
-    public PainelService(IPainelRepository repo, IUsuarioRepository usuarios)
+    public PainelService(IPainelRepository repo, IUsuarioRepository usuarios, ICaixaService caixa)
     {
         _repo = repo;
         _usuarios = usuarios;
+        _caixa = caixa;
     }
 
     // "hoje" (padrão), "7" ou "30" → primeiro e último dia. Usado também pela exportação das perdas.
-    public static (DateOnly De, DateOnly Ate) Intervalo(string? periodo)
+    // "Hoje" é o dia operacional (data do caixa aberto, regra 25), não necessariamente a do relógio
+    public (DateOnly De, DateOnly Ate) Intervalo(string? periodo)
     {
-        var hoje = DateOnly.FromDateTime(DateTime.Now);
+        var hoje = _caixa.DiaOperacional();
         var dias = periodo switch { "7" => 7, "30" => 30, _ => 1 };
         return (hoje.AddDays(-(dias - 1)), hoje);
     }
@@ -71,6 +75,7 @@ public class PainelService : IPainelService
                 .Select(p => new EstoqueBaixoItem { Id = p.Id, Nome = p.Nome, Estoque = p.Estoque ?? 0, EstoqueMinimo = p.EstoqueMinimo ?? 0 })
                 .ToList(),
             PerdasHoje = Perdas(hoje, hoje),
+            SituacaoCaixa = _caixa.SituacaoParaPainel(),
         };
     }
 

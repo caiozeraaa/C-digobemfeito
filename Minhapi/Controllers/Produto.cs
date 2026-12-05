@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
@@ -13,6 +14,9 @@ public class ProdutoController : ControllerBase
     public ProdutoController(IProdutoService service) => _service = service;
 
     // GET /api/produtos?categoria=Bebida&apenasAtivos=true
+    // Id do usuário logado (do token): quem cadastrou fica no histórico de estoque
+    private int UsuarioId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     [HttpGet]
     public IActionResult Listar([FromQuery] string? categoria, [FromQuery] bool apenasAtivos = false)
         => Ok(_service.Listar(categoria, apenasAtivos));
@@ -30,7 +34,7 @@ public class ProdutoController : ControllerBase
     {
         try
         {
-            var criado = _service.Criar(req);
+            var criado = _service.Criar(req, UsuarioId);
             return CreatedAtAction(nameof(GetById), new { id = criado.Id }, criado);
         }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
@@ -40,7 +44,7 @@ public class ProdutoController : ControllerBase
     [HttpPut("{id}")]
     public IActionResult Atualizar(int id, [FromBody] ProdutoRequest req)
     {
-        try { return Ok(_service.Atualizar(id, req)); }
+        try { return Ok(_service.Atualizar(id, req, UsuarioId)); }
         catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }

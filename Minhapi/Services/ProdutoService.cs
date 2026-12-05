@@ -11,11 +11,13 @@ public class ProdutoService : IProdutoService
 {
     private readonly IProdutoRepository _repo;
     private readonly IFotoService _fotoService;
+    private readonly IEstoqueService _estoque;
 
-    public ProdutoService(IProdutoRepository repo, IFotoService fotoService)
+    public ProdutoService(IProdutoRepository repo, IFotoService fotoService, IEstoqueService estoque)
     {
         _repo = repo;
         _fotoService = fotoService;
+        _estoque = estoque;
     }
 
     public List<Produto> Listar(string? categoria, bool apenasAtivos)
@@ -23,23 +25,39 @@ public class ProdutoService : IProdutoService
 
     public Produto? GetById(int id) => _repo.GetById(id);
 
-    public Produto Criar(ProdutoRequest req)
+    public Produto Criar(ProdutoRequest req, int usuarioId)
     {
         var produto = new Produto();
         PreencherEValidar(produto, req);
         if (produto.Categoria == Categorias.Proteina && _repo.ExisteOutraProteinaAtiva(0))
             throw new ArgumentException("Já existe um produto ativo na categoria Proteína. Desative-o antes de criar outro.");
         _repo.Add(produto);
+        _estoque.RegistrarEstoqueInicial(produto, usuarioId); // o estoque do cadastro vira a 1ª entrada do histórico
         return produto;
     }
 
-    public Produto Atualizar(int id, ProdutoRequest req)
+    // Editar NÃO muda o estoque de uma bebida: para isso existe a tela de Estoque (entrada, saída, ajuste),
+    // que deixa histórico. O estoque enviado aqui só vale se o produto está virando bebida agora.
+    public Produto Atualizar(int id, ProdutoRequest req, int usuarioId)
     {
         var produto = _repo.GetById(id) ?? throw new KeyNotFoundException("Produto não encontrado.");
+        var eraBebida = produto.Categoria == Categorias.Bebida;
+        var estoqueAntes = produto.Estoque;
         PreencherEValidar(produto, req);
         if (produto.Ativo && produto.Categoria == Categorias.Proteina && _repo.ExisteOutraProteinaAtiva(id))
             throw new ArgumentException("Já existe outro produto ativo na categoria Proteína.");
-        _repo.Update(produto); // Foto e Ativo não mudam por aqui
+        _repo.Update(produto); // Foto, Ativo e estoque não mudam por aqui
+
+        var ehBebida = produto.Categoria == Categorias.Bebida;
+        if (ehBebida && !eraBebida)
+        {
+            _repo.DefinirEstoque(id, produto.Estoque);
+            _estoque.RegistrarEstoqueInicial(produto, usuarioId);
+        }
+        else if (eraBebida && !ehBebida)
+            _repo.DefinirEstoque(id, null);
+        else if (ehBebida)
+            produto.Estoque = estoqueAntes; // devolve o estoque real, não o que veio no formulário
         return produto;
     }
 

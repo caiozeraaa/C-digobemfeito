@@ -17,4 +17,7 @@ public interface IProdutoRepository
     // Baixa de estoque atômica. Devolve false se não havia estoque suficiente.
     bool BaixarEstoque(int produtoId, int quantidade, bool permitirNegativo);
     void DevolverEstoque(int produtoId, int quantidade);
+    void DefinirEstoque(int produtoId, int? estoque);
+    int EstoqueAtual(int produtoId);
+    Produto? TravarProduto(int produtoId);
 }
