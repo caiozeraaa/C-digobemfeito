@@ -167,6 +167,47 @@ namespace Minhapi.Migrations
                     b.ToTable("clientes", (string)null);
                 });
 
+            modelBuilder.Entity("Minhaapi.models.CodigoVerificacao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodigoHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("codigo_hash");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("expira_em");
+
+                    b.Property<int>("Tentativas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("tentativas");
+
+                    b.Property<DateTime?>("UsadoEm")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("usado_em");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_codigos_verificacao_usuario");
+
+                    b.ToTable("codigos_verificacao", (string)null);
+                });
+
             modelBuilder.Entity("Minhaapi.models.Configuracao", b =>
                 {
                     b.Property<int>("Id")
@@ -698,6 +739,15 @@ namespace Minhapi.Migrations
                         .WithMany()
                         .HasForeignKey("FechadoPorId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Minhaapi.models.CodigoVerificacao", b =>
+                {
+                    b.HasOne("Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Minhaapi.models.Estorno", b =>

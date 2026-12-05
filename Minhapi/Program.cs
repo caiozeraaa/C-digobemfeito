@@ -23,6 +23,7 @@ builder.Services.AddScoped<IVendaService, VendaService>();
 builder.Services.AddScoped<IAutorizacaoService, AutorizacaoService>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICodigoVerificacaoRepository, CodigoVerificacaoRepository>();
 builder.Services.AddScoped<IProdutoRepository, ProdutoRepository>();
 builder.Services.AddScoped<IProdutoService, ProdutoService>();
 builder.Services.AddScoped<IFotoService, FotoService>();

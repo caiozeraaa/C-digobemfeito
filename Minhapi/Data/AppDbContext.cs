@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<Caixa> Caixas => Set<Caixa>();
     public DbSet<MovimentoCaixa> MovimentosCaixa => Set<MovimentoCaixa>();
     public DbSet<MovimentacaoEstoque> MovimentacoesEstoque => Set<MovimentacaoEstoque>();
+    public DbSet<CodigoVerificacao> CodigosVerificacao => Set<CodigoVerificacao>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -227,6 +228,20 @@ public class AppDbContext : DbContext
             entity.Property(u => u.Ativo).HasColumnName("ativo").HasDefaultValue(true);
             // E-mail único: é ele que identifica o usuário no login.
             entity.HasIndex(u => u.Email).IsUnique().HasDatabaseName("ux_usuarios_email");
+        });
+
+        // 2FA do Administrador: guarda só o hash do código (seção 5, "codigos_verificacao")
+        modelBuilder.Entity<CodigoVerificacao>(entity =>
+        {
+            entity.ToTable("codigos_verificacao");
+            entity.Property(c => c.Id).HasColumnName("id");
+            entity.Property(c => c.UsuarioId).HasColumnName("usuario_id");
+            entity.Property(c => c.CodigoHash).HasColumnName("codigo_hash").HasMaxLength(255).IsRequired();
+            entity.Property(c => c.ExpiraEm).HasColumnName("expira_em");
+            entity.Property(c => c.UsadoEm).HasColumnName("usado_em");
+            entity.Property(c => c.Tentativas).HasColumnName("tentativas").HasDefaultValue(0);
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(c => c.UsuarioId).HasDatabaseName("ix_codigos_verificacao_usuario");
         });
     }
 

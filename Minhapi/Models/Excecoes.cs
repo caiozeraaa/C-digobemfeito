@@ -15,3 +15,18 @@ public class AutorizacaoNegadaException : Exception
 {
     public AutorizacaoNegadaException(string mensagem) : base(mensagem) { }
 }
+
+// 2FA: código errado, expirado, já usado ou tentativas esgotadas → 400.
+// VoltarAoLogin = true quando o desafio "morreu" e só um novo login gera outro código.
+public class CodigoInvalidoException : Exception
+{
+    public bool VoltarAoLogin { get; }
+    public CodigoInvalidoException(string mensagem, bool voltarAoLogin = false) : base(mensagem)
+        => VoltarAoLogin = voltarAoLogin;
+}
+
+// O código do 2FA não saiu por e-mail (SMTP fora do ar, rede bloqueada) → 503
+public class EnvioDeEmailException : Exception
+{
+    public EnvioDeEmailException(string mensagem) : base(mensagem) { }
+}

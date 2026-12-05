@@ -1,4 +1,5 @@
 public interface IAuthService
 {
-    LoginResponse Login(LoginRequest request);
+    Task<LoginResponse> Login(LoginRequest request, CancellationToken cancelamento = default);
+    LoginResponse VerificarCodigo(VerificarCodigoRequest request);
 }

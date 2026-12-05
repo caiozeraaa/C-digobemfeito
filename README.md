@@ -90,6 +90,21 @@ Para enviar de verdade pelo Gmail:
 
 Os clientes de exemplo usam e-mails `@example.com`, que não entregam para ninguém. Para ver um comprovante chegando, cadastre um cliente com o seu e-mail e faça uma venda para ele.
 
+### Código de acesso do Administrador (2FA)
+
+O login do **Administrador** pede, depois da senha, um **código de 6 dígitos enviado por e-mail** (vale 10 minutos, no máximo 5 tentativas, uso único). O Caixa entra direto.
+
+- **No modo Log**, o código aparece no console da API: procure por `Seu código de acesso ao Sabor e Brasa é:`.
+- **No modo Smtp**, o código vai para o e-mail do usuário. Como `admin@churrascaria.com` não existe de verdade, mande o código para a sua caixa de entrada:
+
+```json
+"Autenticacao": {
+  "EnviarCodigoPara": "seu.email@gmail.com"
+}
+```
+
+- **Reserva da apresentação:** `"DoisFatoresAdministrador": false` na seção `Autenticacao` desliga o 2FA (o Administrador volta a entrar só com a senha).
+
 ## Usuários de teste
 
 Criados automaticamente pelo seed, **só no ambiente de desenvolvimento**:
@@ -98,6 +113,8 @@ Criados automaticamente pelo seed, **só no ambiente de desenvolvimento**:
 |---|---|---|
 | Administrador | admin@churrascaria.com | 123456 |
 | Caixa | caixa@churrascaria.com | 123456 |
+
+O Administrador confirma o login com o código do e-mail (veja "Código de acesso do Administrador" acima).
 
 ## Estrutura
 

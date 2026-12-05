@@ -54,3 +54,7 @@
   .login-pagina { padding: 12px; }
   .login-cartao { padding: 28px 20px; }
 }
+
+/* 2FA: campo do código de 6 dígitos (protótipo) */
+.input-codigo input { letter-spacing: 8px; font-size: 22px; text-align: center; font-weight: 700; }
+.codigo-info { font-size: 13px; margin: -4px 0 12px; }

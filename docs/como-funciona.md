@@ -659,3 +659,82 @@ O `ModalMovimentoCaixa` calcula o disponível sem senha: limite menos o já reti
 2. **"Por que o front calcula se a sangria precisa de senha, se a API já confere?"** Só por usabilidade: o operador vê na hora que vai precisar chamar o dono, em vez de descobrir depois de um erro. A regra continua na API. Se as duas discordarem, por exemplo com duas sangrias ao mesmo tempo, vale o 403 da API, e o modal se adapta.
 3. **"Por que travar o estoque na edição do produto?"** Para que toda mudança de estoque passe pela tela Estoque, com tipo, motivo e usuário no histórico. Se a edição do produto mudasse o número, o histórico deixaria de explicar o estoque. A API também ignora o campo na edição (defesa dupla).
 4. **"O que acontece se o operador tentar abrir atendimento com o caixa fechado?"** A tela avisa e mostra o botão "Abrir caixa". Mesmo que alguém chame a API direto, o `POST /vendas` responde 409 "O caixa está fechado", porque a venda precisa de um caixa para entrar no fechamento.
+
+## 2FA do Administrador (extra)
+
+O login do Administrador ganhou uma segunda etapa: depois da senha, um código de 6 dígitos enviado por e-mail. O Caixa continua com o login direto, porque ele não mexe em configurações nem vê os números do dono.
+
+### Caminho
+
+```
+LoginPage (e-mail + senha)
+  └─ POST /api/auth/login → AuthController.Login → AuthService.Login
+       ├─ confere a senha (BCrypt)
+       ├─ Caixa: devolve o token (como antes)
+       └─ Administrador: IniciarDesafio
+            ├─ código = RandomNumberGenerator (criptográfico), "D6" → 004213
+            ├─ CodigoVerificacaoRepository.Criar: invalida os códigos abertos anteriores
+            │   e grava id, usuario_id, codigo_hash (BCrypt), expira_em (+10 min), tentativas = 0
+            ├─ IEmailService.EnviarAsync (Log: console | Smtp: Gmail). Aqui o envio é AGUARDADO
+            │   (sem o e-mail não há como entrar); se falhar → 503 com mensagem
+            └─ devolve { exige2FA: true, desafioId, expiraEm, emailMascarado }, SEM token
+LoginPage troca para "Confirmação em 2 etapas"
+  └─ POST /api/auth/2fa/verificar { desafioId, codigo } → AuthService.VerificarCodigo
+       ├─ formato (6 dígitos): erro sem gastar tentativa
+       ├─ não existe / já usado → 400 com voltarAoLogin = true
+       ├─ vencido → 400 "Clique em Reenviar código"
+       ├─ RegistrarTentativa: UPDATE ... SET tentativas = tentativas + 1
+       │     WHERE id = @id AND tentativas < 5 AND usado_em IS NULL   (0 linhas → esgotou)
+       ├─ BCrypt.Verify(código, hash): errado → 400 "Tentativas restantes: N"
+       ├─ MarcarUsado: UPDATE ... SET usado_em = agora WHERE id = @id AND usado_em IS NULL
+       └─ devolve o LoginResponse com o token
+```
+
+"Reenviar código" é um login novo, com o e-mail e a senha que a tela ainda tem. Assim, reenviar exige a senha (ninguém dispara e-mails só com o número do desafio), e o código anterior deixa de valer.
+
+### Regras e onde estão
+
+| Regra | Como |
+|---|---|
+| Só o hash no banco | `codigo_hash` com BCrypt, igual à senha |
+| 10 minutos | `expira_em` gravado na criação |
+| No máximo 5 tentativas | `UPDATE` atômico que só conta enquanto `tentativas < 5` |
+| Uso único | `UPDATE ... WHERE usado_em IS NULL`: só o primeiro pedido marca |
+| Só o último código vale | `Criar` vence os códigos abertos do mesmo usuário |
+| Caixa sem 2FA | `Login` só cria o desafio se o perfil é Administrador |
+| Desligar na demo | `Autenticacao:DoisFatoresAdministrador = false` |
+| Código para outra caixa de entrada | `Autenticacao:EnviarCodigoPara` (o e-mail do seed não existe) |
+
+A verificação responde **400, e não 401**. O front faz logout automático em qualquer 401, e aqui o erro é só uma mensagem na tela de login (o interceptor também ignora as rotas `/auth/`).
+
+### Testado
+
+- **24 verificações pela API:**
+  - o Caixa entra direto; o Administrador recebe um desafio sem token e com o e-mail mascarado;
+  - no banco fica só o hash `$2a$11$…`, com expiração de 600 s;
+  - formato inválido não gasta tentativa;
+  - 4 erros mostram "restantes 4 → 1"; o 5º manda voltar ao login, e depois disso nem o código certo entra;
+  - o código certo devolve um token que funciona no `/painel`; reusar o código é recusado;
+  - um login novo invalida o código anterior; um código vencido (ajustado no banco) é recusado;
+  - **concorrência:** 12 tentativas erradas ao mesmo tempo contam 5; 6 envios do código certo ao mesmo tempo emitem **1** token.
+- **12 verificações na tela (Edge):**
+  - e-mail mascarado e contador "expira em 10 min";
+  - o campo aceita só dígitos;
+  - um erro mostra as tentativas restantes;
+  - "Reenviar" invalida o código anterior;
+  - o código novo leva ao Painel;
+  - "Voltar" retorna para e-mail e senha;
+  - 5 erros levam de volta ao login com a senha apagada;
+  - nenhum erro no console.
+- **SMTP (servidor falso local):**
+  - o código chegou em `EnviarCodigoPara`, no texto e no HTML, mas não no assunto;
+  - com o SMTP desligado, o login do Administrador responde 503 com mensagem clara, o Caixa continua entrando e a falha fica no log.
+- **Regressão:** 47 (atendimento) + 22 (CSV) + 10 (e-mail) + 13 (SignalR) + as telas do SignalR e do caixa passam, com os testes fazendo o 2FA pelo console.
+
+### Perguntas prováveis do professor
+
+1. **"Por que guardar só o hash de um código que vale 10 minutos?"** Pelo mesmo motivo da senha: quem lê o banco (um backup, um dump esquecido) não consegue entrar com o que está lá. Com o hash, o código só existe no e-mail do dono.
+2. **"6 dígitos são só 1 milhão de combinações. Não dá para chutar?"** Com 5 tentativas por código, a chance é de 5 em 1.000.000. Para pedir outro código é preciso a senha de novo, então chutar exige ter a senha **e** muita sorte. O limite é garantido no banco por um `UPDATE` atômico: testamos 12 tentativas simultâneas e só 5 foram contadas.
+3. **"O desafioId é um número sequencial. Isso não é um problema?"** Ele não é segredo: é só o "número do pedido". O segredo é o código, que vai para o e-mail. Conhecer o id não ajuda, porque cada desafio aceita só 5 tentativas e um login novo invalida o anterior.
+4. **"E se o Gmail cair no dia da apresentação?"** O login do Administrador responde 503 com mensagem clara, e o Caixa continua funcionando. A reserva é trocar `Email:Modo` para `Log` (o código aparece no console) ou, em último caso, desligar com `DoisFatoresAdministrador = false`. É só configuração, sem mudar código.
+5. **"Por que o 2FA é só para o Administrador?"** É ele que vê faturamento, configura regras e autoriza cancelamentos. Se alguém roubar a senha do dono, o estrago é muito maior. O Caixa faz login várias vezes por dia no balcão, e o código ali só atrasaria o atendimento.
