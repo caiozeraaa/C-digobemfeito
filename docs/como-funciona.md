@@ -241,3 +241,63 @@ O exemplo de R$ 37 com troco de R$ 13, cada código de erro acima, estorno dupli
 3. **"Dois caixas vendem a última lata ao mesmo tempo. O que acontece?"** O `UPDATE ... WHERE estoque >= 1` é um comando só, e o MySQL executa um de cada vez na mesma linha. O primeiro baixa para 0; o segundo não encontra `estoque >= 1`, afeta 0 linhas e recebe "estoque insuficiente". Ler o estoque no C#, comparar e depois gravar deixaria uma brecha entre a leitura e a gravação.
 4. **"E o `SELECT ... FOR UPDATE`?"** Ele trava a linha do atendimento até o fim da transação. Nos testes, vários lançamentos simultâneos no mesmo atendimento faziam um total sobrescrever o outro. Com a trava, o segundo pedido espera o primeiro e já enxerga o item novo. A trava também impede pagar duas vezes com dois cliques.
 5. **"Como você garante que só o Administrador autoriza?"** O e-mail e a senha vão no corpo da mesma requisição da ação. O `AutorizacaoService` busca o usuário, confere o perfil e verifica a senha com BCrypt antes de remover, cancelar ou estornar. Não existe uma rota "autorizar" separada que devolva um "ok" reaproveitável. Fica gravado quem pediu (o id do token) e quem autorizou.
+
+---
+
+## Atendimento e Vendas (telas)
+
+### Como a tela de Atendimento conversa com a API
+
+```
+AtendimentoPage
+  ├─ ao abrir: GET /vendas?apenasAbertas=true + GET /produtos?apenasAtivos=true + GET /configuracoes
+  ├─ ListaAtendimentos (esquerda): os abertos; busca por nº (#012) ou ficha
+  ├─ PainelConta (direita): o atendimento escolhido (GET /vendas/{id})
+  │     refeição + contador de proteínas → POST /vendas/{id}/refeicoes
+  │     cartão de bebida                 → POST /vendas/{id}/bebidas
+  │     ✕ no item                        → ModalMotivo → POST /vendas/{id}/itens/{itemId}/remover
+  │     Receber / Reabrir / Pagar / Cancelar
+  └─ cada resposta traz o atendimento inteiro, já com o total recalculado → a tela só mostra
+```
+
+A tela **não calcula dinheiro**. Mostra duas prévias para o caixa conferir antes de confirmar: as proteínas extras no contador e o troco no modal de pagamento. O valor que vale é o que a API devolve.
+
+### Atalhos de teclado
+
+| Tecla | Faz |
+|---|---|
+| **F2** ou **F3** | Novo atendimento, com o campo da ficha já focado (Enter confirma) |
+| **Enter** | Receber. Com a conta já apresentada, abre o pagamento. |
+| **1** a **4** | Pagamento: Dinheiro, Pix, Débito, Crédito |
+| **Esc** | Fecha a janela aberta |
+
+Os atalhos ficam **desligados enquanto o usuário digita num campo** (`utils/teclado.ts`). Assim, digitar "1" no valor recebido não troca a forma de pagamento. Também ficam desligados com um modal aberto, porque cada modal cuida das próprias teclas.
+
+Fluxo completo só pelo teclado: `F2` → ficha → `Enter` → (lança os itens) → `Enter` → `1` → `50` → `Enter`.
+
+### Quando a tela pede a senha do Administrador
+
+O `ModalMotivo` é o mesmo para remover, cancelar e estornar. A tela decide se pede a senha olhando o atendimento:
+- **remover item:** só se `apresentadaEm` estiver preenchido, ou seja, depois do 1º Receber, mesmo que tenha sido reaberto;
+- **cancelar:** só se houver item ativo;
+- **estornar:** sempre.
+
+A decisão da tela é só conforto. Se alguém burlar o front, a API recusa do mesmo jeito. Uma senha errada volta como **403** e aparece dentro do modal, sem deslogar o Caixa: o front só desloga no 401.
+
+### Tela de Vendas
+
+- Filtros: período (hoje, 7 dias, 30 dias ou personalizado), status, forma de pagamento e busca por número, ficha ou nome do cliente. Tudo é filtrado **no servidor**.
+- Clicar numa linha (ou Enter/Espaço com ela focada) abre o painel lateral: itens (removidos aparecem riscados, com motivo e autorização), linha do tempo, pagamento e estorno.
+- **Estornar venda** aparece nas vendas pagas para Caixa e Administrador (decisão P3). A opção "devolver as bebidas ao estoque" vem desmarcada: só se marca se as bebidas voltaram fechadas.
+
+### Testado no navegador (Edge, automatizado)
+
+Login do Caixa → F2 + ficha + Enter → Refeição no local com 4 proteínas → 2 refrigerantes lata → **total R$ 37,00** → Enter (Apresentada) → 1 (Dinheiro) → 50 → prévia do **troco R$ 13,00** → Enter → aviso "#019 pago: R$ 37,00 · Troco R$ 13,00" → Vendas → busca pela ficha → estorno com senha errada (erro no modal, continua logado) → estorno com a senha certa → linha do tempo mostra quem pediu e quem autorizou. Nenhum erro inesperado no console.
+
+### Perguntas prováveis do professor
+
+1. **"O total aparece na tela. Quem calculou?"** A API. Cada ação (`POST .../bebidas`, `.../refeicoes`, `.../remover`) devolve o atendimento inteiro com o `total` recalculado no servidor, e a tela só exibe. A conta de extras no contador e o troco no pagamento são só prévias para o caixa conferir.
+2. **"E se o caixa clicar duas vezes rápido no refrigerante?"** Enquanto a API responde, a tela trava os botões (estado `ocupado`). Se mesmo assim chegarem dois pedidos, o servidor lança duas linhas (cada clique é um lançamento, decisão P1), e o `SELECT ... FOR UPDATE` garante que o total fique certo.
+3. **"Como funcionam os atalhos sem atrapalhar a digitação?"** Um `useEffect` registra um `keydown` na janela. A função `digitandoEmCampo` olha se o foco está num `input`, `select` ou `textarea`; se estiver, o atalho é ignorado.
+4. **"Por que a senha errada não desloga o usuário?"** O interceptor do axios só desloga no **401** (token inválido). Autorização recusada é **403**: o Caixa continua logado e vê a mensagem no modal.
+5. **"Por que a proteína extra não tem botão de remover?"** Ela é consequência da quantidade de proteínas da refeição. Para corrigir, remove-se a refeição (que leva a extra junto) e lança-se de novo, e a API recusa remover só a extra. Assim a conta nunca fica com uma extra "órfã".
