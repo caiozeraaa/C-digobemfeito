@@ -54,38 +54,6 @@ namespace Minhapi.Migrations
                     b.ToTable("clientes", (string)null);
                 });
 
-            modelBuilder.Entity("Minhaapi.models.Funcionario", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasColumnName("id");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Ativo")
-                        .HasColumnType("tinyint(1)")
-                        .HasColumnName("ativo");
-
-                    b.Property<string>("Cpf")
-                        .HasColumnType("longtext")
-                        .HasColumnName("cpf");
-
-                    b.Property<string>("Descricao")
-                        .IsRequired()
-                        .HasColumnType("longtext")
-                        .HasColumnName("descricao");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasColumnType("longtext")
-                        .HasColumnName("nome");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("funcionario", (string)null);
-                });
-
             modelBuilder.Entity("Minhaapi.models.Produto", b =>
                 {
                     b.Property<int>("Id")
@@ -197,6 +165,12 @@ namespace Minhapi.Migrations
                         .HasColumnType("varchar(100)")
                         .HasColumnName("nome");
 
+                    b.Property<string>("Perfil")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("perfil");
+
                     b.Property<string>("SenhaHash")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -204,6 +178,10 @@ namespace Minhapi.Migrations
                         .HasColumnName("senha_hash");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ux_usuarios_email");
 
                     b.ToTable("usuarios", (string)null);
                 });

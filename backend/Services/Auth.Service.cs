@@ -33,9 +33,11 @@ public class AuthService : IAuthService
         // 3. Gera o token e monta a resposta
         return new LoginResponse
         {
-            Token = GerarToken(usuario),
-            Nome  = usuario.Nome,
-            Email = usuario.Email
+            Token  = GerarToken(usuario),
+            Id     = usuario.Id,
+            Nome   = usuario.Nome,
+            Email  = usuario.Email,
+            Perfil = usuario.Perfil
         };
     }
 
@@ -55,7 +57,9 @@ public class AuthService : IAuthService
         {
             new Claim(ClaimTypes.NameIdentifier, u.Id.ToString()),
             new Claim(ClaimTypes.Name,  u.Nome),
-            new Claim(ClaimTypes.Email, u.Email)
+            new Claim(ClaimTypes.Email, u.Email),
+            // O perfil vai no token como "role": é o que o [Authorize(Roles = "Administrador")] confere.
+            new Claim(ClaimTypes.Role, u.Perfil)
         };
 
         // 4. Expiração lida do appsettings

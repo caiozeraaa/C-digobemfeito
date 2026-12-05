@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Services;
 
 [ApiController]
 [Route("api/cliente")]
+[Authorize] // Caixa e Administrador podem consultar e cadastrar clientes
 public class ClienteController : ControllerBase
 {
     private readonly IClienteService _service;

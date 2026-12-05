@@ -3,7 +3,7 @@
 Sistema web de atendimento, caixa e estoque para uma churrascaria self-service que cobra por refeição e por proteína.
 Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 
-> **Estado atual:** Fase 0 (estrutura do repositório, banco criado pelas migrations e login do Administrador).
+> **Estado atual:** login com JWT e dois perfis (Administrador e Caixa). Em construção: cadastros, atendimento e painel.
 
 ## Tecnologias
 
@@ -74,6 +74,7 @@ Criados automaticamente pelo seed, **só no ambiente de desenvolvimento**:
 | Perfil | E-mail | Senha |
 |---|---|---|
 | Administrador | admin@churrascaria.com | 123456 |
+| Caixa | caixa@churrascaria.com | 123456 |
 
 ## Estrutura
 

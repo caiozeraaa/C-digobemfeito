@@ -12,7 +12,7 @@ using Minhaapi.Services;
 
 [ApiController]
 [Route("api/produtos")]
-[Authorize]  // ✅ ADICIONADO (Fase 2.4): protege todos os endpoints
+[Authorize] // listar produtos: qualquer usuário logado (o Caixa precisa deles no atendimento)
 public class ProdutoController : ControllerBase
 {
     private readonly IProdutoService _service;
@@ -39,6 +39,7 @@ public class ProdutoController : ControllerBase
     }
 
     //Post /api/produtos
+    [Authorize(Roles = Perfis.Administrador)] // cadastro de produtos: só o Administrador
     [HttpPost]
     public IActionResult Create([FromBody] Produto produto)
     {
@@ -54,6 +55,7 @@ public class ProdutoController : ControllerBase
     }
 
     //Put/api/produtos/{id}
+    [Authorize(Roles = Perfis.Administrador)]
     [HttpPut("{id}")]
     public IActionResult Update(int id, [FromBody] Produto produto)
     {
@@ -66,6 +68,7 @@ public class ProdutoController : ControllerBase
     }
 
     //Delete/api/produtos/{id}
+    [Authorize(Roles = Perfis.Administrador)]
     [HttpDelete("{id}")]
     public IActionResult Delete(int id)
     {
@@ -77,6 +80,7 @@ public class ProdutoController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = Perfis.Administrador)]
     [HttpPost("{id}/foto")]
     public async Task<IActionResult> UploadFoto(
         int id, IFormFile arquivo)
@@ -95,6 +99,7 @@ public class ProdutoController : ControllerBase
             { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = Perfis.Administrador)]
     [HttpDelete("{id}/foto")]
     public IActionResult RemoverFoto(int id)
     {

@@ -37,16 +37,6 @@ public class AppDbContext : DbContext
             entity.Property(c => c.Ativo).HasColumnName("ativo");
         });
 
-        modelBuilder.Entity<Funcionario>(entity =>
-        {
-            entity.ToTable("funcionario");
-            entity.Property(f => f.Id).HasColumnName("id");
-            entity.Property(f => f.Nome).HasColumnName("nome");
-            entity.Property(f => f.Descricao).HasColumnName("descricao");
-            entity.Property(f => f.Cpf).HasColumnName("cpf");
-            entity.Property(f => f.Ativo).HasColumnName("ativo");
-        });
-
         modelBuilder.Entity<Venda>(entity =>
         {
             entity.ToTable("vendas");
@@ -71,7 +61,7 @@ public class AppDbContext : DbContext
                   .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // ✅ ADICIONADO: Mapeamento da tabela de usuários para o EF Core gerar a migration
+        // Usuários do sistema (substitui a antiga tabela funcionario)
         modelBuilder.Entity<Usuario>(entity =>
         {
             entity.ToTable("usuarios");
@@ -79,7 +69,11 @@ public class AppDbContext : DbContext
             entity.Property(u => u.Nome).HasColumnName("nome").HasMaxLength(100).IsRequired();
             entity.Property(u => u.Email).HasColumnName("email").HasMaxLength(100).IsRequired();
             entity.Property(u => u.SenhaHash).HasColumnName("senha_hash").HasMaxLength(255).IsRequired();
+            // Perfil guardado como texto ("Administrador" / "Caixa"): fácil de ler direto no banco.
+            entity.Property(u => u.Perfil).HasColumnName("perfil").HasMaxLength(20).IsRequired();
             entity.Property(u => u.Ativo).HasColumnName("ativo").HasDefaultValue(true);
+            // E-mail único: é ele que identifica o usuário no login.
+            entity.HasIndex(u => u.Email).IsUnique().HasDatabaseName("ux_usuarios_email");
         });
     }
 }

@@ -1,7 +1,9 @@
+using Minhaapi.models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-[Authorize]   // 🔒 só usuários logados (aula de JWT)
+// Painel do dono: só o Administrador (o Caixa recebe 403 Forbidden).
+[Authorize(Roles = Perfis.Administrador)]
 [ApiController]
 [Route("api/[controller]")]
 public class DashboardController : ControllerBase

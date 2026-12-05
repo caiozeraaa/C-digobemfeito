@@ -61,3 +61,42 @@ Depois do login, o front guarda o token e o interceptor do `api.ts` o envia em t
 3. **"Por que a senha não aparece no banco?"** Gravamos só o **hash BCrypt**. No login, o `BCrypt.Verify` compara a senha digitada com o hash. Nem quem tem acesso ao banco descobre a senha.
 4. **"O que vai dentro do token?"** O id, o nome e o e-mail do usuário, mais emissor, público e validade. O token é **assinado**: se alguém alterar o conteúdo, a assinatura não bate e a API recusa.
 5. **"E se rodar a API duas vezes, o seed duplica o Administrador?"** Não. Antes de inserir, o seed confere se o e-mail já existe.
+
+---
+
+## Login e perfis
+
+### Os dois perfis
+
+| Perfil | O que faz | Telas |
+|---|---|---|
+| **Administrador** (o dono) | configura, autoriza e acompanha | Painel, Atendimento, Vendas, Clientes, Produtos |
+| **Caixa** | opera o atendimento | Atendimento, Vendas, Clientes |
+
+A antiga tabela `funcionario` foi **absorvida** por `usuarios`: quem usa o sistema é um usuário com um `perfil` (`Administrador` ou `Caixa`). O e-mail é único (índice `ux_usuarios_email`).
+
+### Caminho do login
+
+```
+LoginPage → authService.login → POST /api/auth/login        (anônimo: [AllowAnonymous])
+  → AuthController → AuthService.Login
+      1. UsuarioRepository.BuscarPorEmail (EF Core: _db.Usuarios.FirstOrDefault(...))
+      2. BCrypt.Verify(senha, senha_hash)
+      3. GerarToken: claims id, nome, e-mail e ROLE = perfil
+  ← { token, id, nome, email, perfil }
+Front: AuthContext guarda o usuário → vai para /painel (Administrador) ou /atendimento (Caixa)
+```
+
+### Como a autorização funciona (3 camadas)
+
+1. **Toda rota exige login.** No `Program.cs`, a `FallbackPolicy` exige usuário autenticado em todas as rotas, mesmo se alguém esquecer o `[Authorize]`. Só o login tem `[AllowAnonymous]`.
+2. **Rotas do dono exigem o perfil.** `[Authorize(Roles = Perfis.Administrador)]` no Dashboard e no cadastro/edição de produtos. O ASP.NET lê a claim `role` do token: sem token → **401**; Caixa numa rota de Administrador → **403**.
+3. **O front esconde o que o perfil não usa.** O menu mostra só os itens do perfil, e o `ProtectedRoute` com `perfis={['Administrador']}` mostra "Acesso negado". Isso é só conforto: a segurança de verdade é a do backend.
+
+### Perguntas prováveis do professor
+
+1. **"Qual a diferença entre 401 e 403?"** 401 = não sei quem você é (sem token ou token inválido/expirado). 403 = sei quem você é, mas seu perfil não pode fazer isso.
+2. **"Se o Caixa mexer no front e mostrar o menu de Produtos, ele consegue cadastrar?"** Não. O front só esconde; o backend confere a role dentro do token assinado e devolve 403. O Caixa não consegue trocar o perfil do token sem invalidar a assinatura.
+3. **"Onde o perfil entra no token?"** No `AuthService.GerarToken`, como a claim `ClaimTypes.Role`. É essa claim que o `[Authorize(Roles = ...)]` confere.
+4. **"Por que os perfis estão numa classe `Perfis` e não escritos direto?"** Para não espalhar texto solto: um erro de digitação em `"Administrador"` viraria uma falha de segurança silenciosa. Com a constante, o compilador acusa o erro.
+5. **"Para que serve a FallbackPolicy?"** É uma rede de segurança: qualquer rota nova nasce protegida. Para abrir uma rota é preciso escrever `[AllowAnonymous]` de propósito.

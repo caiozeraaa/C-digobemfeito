@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
@@ -9,6 +10,7 @@ public class AuthController : ControllerBase
     public AuthController(IAuthService authService)
         => _authService = authService;
 
+    [AllowAnonymous] // a única rota aberta: sem ela ninguém conseguiria obter o token
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginRequest request)
     {
