@@ -9,8 +9,8 @@ Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 
 | Parte | Tecnologia |
 |---|---|
-| Backend (`/backend`) | .NET 8 (ASP.NET Core Web API), Entity Framework Core 8 + Pomelo (MySQL), JWT, BCrypt |
-| Frontend (`/frontend`) | React 19 + TypeScript + Vite, axios, React Router, Recharts |
+| Backend (`/Minhapi`) | .NET 8 (ASP.NET Core Web API), Entity Framework Core 8 + Pomelo (MySQL), JWT, BCrypt |
+| Frontend (`/Frontend/frontend`) | React 19 + TypeScript + Vite, axios, React Router, Recharts |
 | Banco | MySQL Community Server 8 |
 
 ## Pré-requisitos
@@ -36,7 +36,7 @@ O banco `churrascaria` **não precisa ser criado à mão**: a API cria o banco e
 Os segredos (senha do banco e chave do JWT) **não ficam no Git**. Copie o arquivo de exemplo e preencha:
 
 ```bash
-cd backend
+cd Minhapi
 cp appsettings.Example.json appsettings.Development.json
 ```
 
@@ -49,7 +49,7 @@ No `appsettings.Development.json`:
 Em um terminal, o backend:
 
 ```bash
-cd backend
+cd Minhapi
 dotnet run --launch-profile http
 ```
 
@@ -59,13 +59,13 @@ Em Development, ao iniciar, ela **aplica as migrations** (criando o banco do zer
 Em outro terminal, o frontend:
 
 ```bash
-cd frontend
+cd Frontend/frontend
 npm install
 npm run dev
 ```
 
 O front abre em `http://localhost:5173`. A porta é fixa, porque o CORS da API libera só ela.
-Se a API estiver em outro endereço, copie `frontend/.env.example` para `frontend/.env` e ajuste `VITE_API_URL`.
+Se a API estiver em outro endereço, copie `Frontend/frontend/.env.example` para `Frontend/frontend/.env` e ajuste `VITE_API_URL`.
 
 ## Usuários de teste
 
@@ -79,9 +79,9 @@ Criados automaticamente pelo seed, **só no ambiente de desenvolvimento**:
 ## Estrutura
 
 ```
-backend/    API .NET (Controller → Service → Repository), migrations em backend/Migrations
-frontend/   aplicação React + TypeScript
-docs/       explicação de como o sistema funciona (docs/como-funciona.md)
+Minhapi/             API .NET (Controller → Service → Repository), migrations em Minhapi/Migrations
+Frontend/frontend/   aplicação React + TypeScript
+docs/                explicação de como o sistema funciona (docs/como-funciona.md)
 ```
 
 ## Licença

@@ -22,7 +22,7 @@ O backend segue **Controller → Service → Repository**:
 ### Como o banco nasce
 
 1. As tabelas são descritas em C# (as classes em `Models/` e o mapeamento em `Data/AppDbContext.cs`).
-2. A **migration** `InitialCreate` (em `backend/Migrations`) é o "roteiro" que transforma esse modelo em `CREATE TABLE`. Ela foi gerada com `dotnet ef migrations add InitialCreate`.
+2. A **migration** `InitialCreate` (em `Minhapi/Migrations`) é o "roteiro" que transforma esse modelo em `CREATE TABLE`. Ela foi gerada com `dotnet ef migrations add InitialCreate`.
 3. Ao iniciar em Development, o `Program.cs` chama `db.Database.Migrate()`. O comando:
    - cria o banco `churrascaria`, se ele não existir;
    - aplica só as migrations que ainda não rodaram, que ficam anotadas na tabela `__EFMigrationsHistory`.
@@ -125,7 +125,7 @@ ModalProduto (front) → Salvar
        → [Authorize(Roles = Administrador)] → ProdutoService.Criar/Atualizar → ProdutoRepository (EF)
   2. se escolheu foto: POST /api/produtos/{id}/foto       (multipart, campo "arquivo")
        → FotoService.SalvarAsync: confere extensão (jpg, jpeg, png, webp) e tamanho (5 MB),
-         grava em backend/uploads/produtos/<GUID>.png
+         grava em Minhapi/uploads/produtos/<GUID>.png
        → grava o nome do arquivo na coluna produtos.foto e apaga a foto antiga
   ← o JSON do produto traz "fotoUrl": "/uploads/produtos/<GUID>.png"
 O <img> busca a foto direto: http://localhost:5085/uploads/produtos/<GUID>.png (UseStaticFiles)
@@ -149,7 +149,7 @@ A tabela `configuracoes` tem uma linha só: `ficha_obrigatoria` e `vender_sem_es
 ### Perguntas prováveis do professor
 
 1. **"Por que não dá para excluir um produto?"** Porque ele pode estar em vendas antigas. Apagar quebraria o histórico, ou o banco recusaria pela chave estrangeira. Por isso ele é desativado: sai do atendimento e continua no histórico.
-2. **"Onde fica a foto? No banco?"** Não. O arquivo fica na pasta `backend/uploads/produtos`, fora do Git, e o banco guarda só o nome do arquivo. O navegador busca a foto por URL. Guardar a imagem em base64 no banco deixaria cada listagem pesada.
+2. **"Onde fica a foto? No banco?"** Não. O arquivo fica na pasta `Minhapi/uploads/produtos`, fora do Git, e o banco guarda só o nome do arquivo. O navegador busca a foto por URL. Guardar a imagem em base64 no banco deixaria cada listagem pesada.
 3. **"E se mandarem um arquivo .exe como foto?"** O `FotoService` só aceita jpg, jpeg, png e webp até 5 MB e salva com um nome aleatório (GUID). O nome enviado pelo usuário nunca vira caminho no disco. O front também confere, mas isso é só para avisar antes; a regra que vale é a do servidor.
 4. **"Por que o telefone é guardado sem máscara?"** Para a busca e a comparação funcionarem: "11988881234" acha o cliente digitado de qualquer jeito. A máscara é coisa da tela.
 5. **"Como a venda vai saber qual é a proteína extra?"** Ela é o único produto ativo da categoria `Proteina`, e o `ProdutoService` garante isso. Não dependemos do nome "Proteína extra", que o dono poderia mudar.
@@ -338,7 +338,7 @@ Para o painel ter o que mostrar na demonstração, o `Data/SeedHistorico.cs` cri
 Para recomeçar a demonstração do zero (o "hoje" fica cheio de novo):
 
 ```bash
-cd backend
+cd Minhapi
 dotnet ef database drop -f
 dotnet run --launch-profile http
 ```

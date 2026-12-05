@@ -1,4 +1,4 @@
-// Guarda as fotos dos produtos em backend/uploads/produtos (pasta fora do Git).
+// Guarda as fotos dos produtos em Minhapi/uploads/produtos (pasta fora do Git).
 // O navegador busca a foto pelo endereço /uploads/produtos/<arquivo> (ver Program.cs).
 public class FotoService : IFotoService
 {
