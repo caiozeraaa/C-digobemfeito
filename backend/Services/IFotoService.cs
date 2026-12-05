@@ -1,6 +1,5 @@
 public interface IFotoService
 {
-    Task<string> SalvarAsync(IFormFile arquivo); // retorna nome
-    void    Deletar(string? nomeArquivo);
-    string? LerBase64(string? nomeArquivo);       // ✨ novo
+    Task<string> SalvarAsync(IFormFile arquivo); // devolve o nome do arquivo salvo
+    void Deletar(string? nomeArquivo);
 }

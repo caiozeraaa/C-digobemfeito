@@ -1,37 +1,37 @@
 import api from './api'
-import type { Produto, NovoProduto } from '../types/Produto'
+import type { Categoria, Produto, ProdutoRequest } from '../types/Produto'
 
 export const produtoService = {
-  listar: async (): Promise<Produto[]> => {
-    const { data } = await api.get('/produtos')
-    return data
-  },
-  
-  criar: async (p: NovoProduto): Promise<Produto> => {
-    const { data } = await api.post('/produtos', p)
+  // Sem filtros: todos os produtos (ativos e inativos)
+  listar: async (filtro?: { categoria?: Categoria; apenasAtivos?: boolean }): Promise<Produto[]> => {
+    const { data } = await api.get<Produto[]>('/produtos', { params: filtro })
     return data
   },
 
-  excluir: async (id: number): Promise<void> => {
-    await api.delete(`/produtos/${id}`)
+  criar: async (p: ProdutoRequest): Promise<Produto> => {
+    const { data } = await api.post<Produto>('/produtos', p)
+    return data
   },
-    
-// Adicionar ao objeto produtoService existente:
 
-uploadFoto: async (id: number, arquivo: File): Promise<string> => {
-  const formData = new FormData()
-  formData.append('arquivo', arquivo) // nome = parâmetro do Controller
+  atualizar: async (id: number, p: ProdutoRequest): Promise<Produto> => {
+    const { data } = await api.put<Produto>(`/produtos/${id}`, p)
+    return data
+  },
 
-  const { data } = await api.post(
-    `/produtos/${id}/foto`,
-    formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
-  )
-  return data.fotoBase64  // ← data URL retornada pelo backend
-},
+  // Não existe excluir: produto com histórico é desativado
+  alterarAtivo: async (id: number, ativo: boolean): Promise<Produto> => {
+    const { data } = await api.patch<Produto>(`/produtos/${id}/ativo`, { ativo })
+    return data
+  },
 
-removerFoto: async (id: number): Promise<void> => {
-  await api.delete(`/produtos/${id}/foto`)
+  enviarFoto: async (id: number, arquivo: File): Promise<string> => {
+    const formData = new FormData()
+    formData.append('arquivo', arquivo) // mesmo nome do parâmetro no ProdutoController
+    const { data } = await api.post<{ fotoUrl: string }>(`/produtos/${id}/foto`, formData)
+    return data.fotoUrl
+  },
+
+  removerFoto: async (id: number): Promise<void> => {
+    await api.delete(`/produtos/${id}/foto`)
+  },
 }
-  }
-  

@@ -35,23 +35,78 @@ namespace Minhapi.Migrations
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("ativo");
 
+                    b.Property<string>("Bairro")
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)")
+                        .HasColumnName("bairro");
+
+                    b.Property<string>("Cep")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("cep");
+
+                    b.Property<string>("Cidade")
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)")
+                        .HasColumnName("cidade");
+
                     b.Property<string>("Cpf")
-                        .HasColumnType("longtext")
+                        .HasMaxLength(11)
+                        .HasColumnType("varchar(11)")
                         .HasColumnName("cpf");
 
                     b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
                         .HasColumnName("email");
+
+                    b.Property<string>("Logradouro")
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("logradouro");
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
                         .HasColumnName("nome");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("Telefone")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("varchar(11)")
+                        .HasColumnName("telefone");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Nome")
+                        .HasDatabaseName("idx_clientes_nome");
+
                     b.ToTable("clientes", (string)null);
+                });
+
+            modelBuilder.Entity("Minhaapi.models.Configuracao", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("FichaObrigatoria")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("ficha_obrigatoria");
+
+                    b.Property<bool>("VenderSemEstoque")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("vender_sem_estoque");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("configuracoes", (string)null);
                 });
 
             modelBuilder.Entity("Minhaapi.models.Produto", b =>
@@ -67,9 +122,19 @@ namespace Minhapi.Migrations
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("ativo");
 
-                    b.Property<int>("Estoque")
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("categoria");
+
+                    b.Property<int?>("Estoque")
                         .HasColumnType("int")
                         .HasColumnName("estoque");
+
+                    b.Property<int?>("EstoqueMinimo")
+                        .HasColumnType("int")
+                        .HasColumnName("estoque_minimo");
 
                     b.Property<string>("Foto")
                         .HasMaxLength(255)
@@ -78,7 +143,8 @@ namespace Minhapi.Migrations
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
                         .HasColumnName("nome");
 
                     b.Property<decimal>("Preco")
@@ -86,7 +152,14 @@ namespace Minhapi.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("preco");
 
+                    b.Property<int?>("ProteinasIncluidas")
+                        .HasColumnType("int")
+                        .HasColumnName("proteinas_incluidas");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Categoria", "Ativo")
+                        .HasDatabaseName("idx_produtos_categoria");
 
                     b.ToTable("produtos", (string)null);
                 });

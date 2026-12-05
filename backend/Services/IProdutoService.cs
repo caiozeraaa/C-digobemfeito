@@ -4,13 +4,12 @@ namespace Minhaapi.Services
 {
     public interface IProdutoService
     {
-        IEnumerable<Produto> GetAll();
+        List<Produto> Listar(string? categoria, bool apenasAtivos);
         Produto? GetById(int id);
-        Produto Create (Produto produto);
-        Produto? Update(int id, Produto produto);
-        bool Delete(int id);
+        Produto Criar(ProdutoRequest req);
+        Produto Atualizar(int id, ProdutoRequest req);
+        Produto AlterarAtivo(int id, bool ativo);
         Task<string> SalvarFoto(int id, IFormFile arquivo);
         void RemoverFoto(int id);
-
     }
 }

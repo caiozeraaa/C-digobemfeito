@@ -1,102 +1,75 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Services;
 
 [ApiController]
 [Route("api/produtos")]
-[Authorize] // listar produtos: qualquer usuário logado (o Caixa precisa deles no atendimento)
+[Authorize] // listar: qualquer usuário logado (o Caixa precisa dos produtos no atendimento)
 public class ProdutoController : ControllerBase
 {
     private readonly IProdutoService _service;
 
-    public ProdutoController(IProdutoService service)
-        => _service = service;
+    public ProdutoController(IProdutoService service) => _service = service;
 
-    //Get/api/produtos
+    // GET /api/produtos?categoria=Bebida&apenasAtivos=true
     [HttpGet]
-    public IActionResult GetAll()
-    {
-        var produtos = _service.GetAll();
-        return Ok(produtos);
-    }
+    public IActionResult Listar([FromQuery] string? categoria, [FromQuery] bool apenasAtivos = false)
+        => Ok(_service.Listar(categoria, apenasAtivos));
 
-    //Get/api/produtos/{id}
     [HttpGet("{id}")]
     public IActionResult GetById(int id)
     {
         var produto = _service.GetById(id);
-        if (produto == null)
-            return NotFound();
-        return Ok(produto);
+        return produto == null ? NotFound(new { message = "Produto não encontrado." }) : Ok(produto);
     }
 
-    //Post /api/produtos
     [Authorize(Roles = Perfis.Administrador)] // cadastro de produtos: só o Administrador
     [HttpPost]
-    public IActionResult Create([FromBody] Produto produto)
+    public IActionResult Criar([FromBody] ProdutoRequest req)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
-
-        var criado = _service.Create(produto);
-
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = criado.Id },
-            criado);
+        try
+        {
+            var criado = _service.Criar(req);
+            return CreatedAtAction(nameof(GetById), new { id = criado.Id }, criado);
+        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
-    //Put/api/produtos/{id}
     [Authorize(Roles = Perfis.Administrador)]
     [HttpPut("{id}")]
-    public IActionResult Update(int id, [FromBody] Produto produto)
+    public IActionResult Atualizar(int id, [FromBody] ProdutoRequest req)
     {
-        var atualizado = _service.Update(id, produto);
-
-        if (atualizado == null)
-            return NotFound();
-
-        return Ok(atualizado);
+        try { return Ok(_service.Atualizar(id, req)); }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
-    //Delete/api/produtos/{id}
+    // Não existe DELETE: produto vendido fica no histórico, então só desativa/reativa
     [Authorize(Roles = Perfis.Administrador)]
-    [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    [HttpPatch("{id}/ativo")]
+    public IActionResult AlterarAtivo(int id, [FromBody] AlterarAtivoRequest req)
     {
-        var deletado = _service.Delete(id);
-
-        if (!deletado)
-            return NotFound();
-
-        return NoContent();
+        try { return Ok(_service.AlterarAtivo(id, req.Ativo)); }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
     [Authorize(Roles = Perfis.Administrador)]
     [HttpPost("{id}/foto")]
-    public async Task<IActionResult> UploadFoto(
-        int id, IFormFile arquivo)
+    [RequestSizeLimit(6 * 1024 * 1024)] // um pouco acima dos 5 MB, para o FotoService dar a mensagem certa
+    public async Task<IActionResult> EnviarFoto(int id, IFormFile? arquivo)
     {
         if (arquivo == null || arquivo.Length == 0)
             return BadRequest(new { message = "Nenhum arquivo enviado." });
 
         try
         {
-            var fotoBase64 = await _service.SalvarFoto(id, arquivo);
-            return Ok(new { fotoBase64 });
+            var fotoUrl = await _service.SalvarFoto(id, arquivo);
+            return Ok(new { fotoUrl });
         }
-        catch (KeyNotFoundException ex)
-            { return NotFound(new { message = ex.Message }); }
-        catch (ArgumentException ex)
-            { return BadRequest(new { message = ex.Message }); }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
     [Authorize(Roles = Perfis.Administrador)]
@@ -108,7 +81,6 @@ public class ProdutoController : ControllerBase
             _service.RemoverFoto(id);
             return NoContent();
         }
-        catch (KeyNotFoundException ex)
-            { return NotFound(new { message = ex.Message }); }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
     }
 }

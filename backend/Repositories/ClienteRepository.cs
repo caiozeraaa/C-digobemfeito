@@ -1,111 +1,46 @@
+using Microsoft.EntityFrameworkCore;
+using Minhaapi.Data;
 using Minhaapi.models;
 using Minhaapi.Repositories;
-using MySqlConnector;
 
 public class ClienteRepository : IClienteRepository
 {
-    private readonly string _connectionString;
+    private readonly AppDbContext _context;
 
-    public ClienteRepository(IConfiguration configuration)
+    public ClienteRepository(AppDbContext context) => _context = context;
+
+    // Busca por nome, e-mail, telefone ou CPF. A busca é feita no banco (não traz todos para filtrar na tela).
+    public List<Cliente> Listar(string? busca, bool apenasAtivos)
     {
-        _connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' não configurada.");
-    }
+        var consulta = _context.Clientes.AsNoTracking().AsQueryable();
 
-    public IEnumerable<Cliente> GetAll()
-    {
-        var lista = new List<Cliente>();
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
+        if (apenasAtivos)
+            consulta = consulta.Where(c => c.Ativo);
 
-        string sql = "SELECT id, nome, email, cpf, ativo FROM clientes";
-        using var cmd = new MySqlCommand(sql, conn);
-        using var reader = cmd.ExecuteReader();
-
-        while (reader.Read())
+        if (!string.IsNullOrWhiteSpace(busca))
         {
-            lista.Add(new Cliente
-            {
-                Id = reader.GetInt32("id"),
-                Nome = reader.GetString("nome"),
-                Email = reader.GetString("email"),
-                Cpf = reader.IsDBNull(reader.GetOrdinal("cpf")) ? null : reader.GetString("cpf"),
-                Ativo = reader.GetBoolean("ativo")
-            });
+            var texto = busca.Trim();
+            var digitos = new string(texto.Where(char.IsDigit).ToArray());
+            consulta = digitos.Length > 0
+                ? consulta.Where(c => c.Nome.Contains(texto) || c.Telefone.Contains(digitos) || (c.Cpf != null && c.Cpf.Contains(digitos)))
+                : consulta.Where(c => c.Nome.Contains(texto) || (c.Email != null && c.Email.Contains(texto)));
         }
 
-        return lista;
+        return consulta.OrderBy(c => c.Nome).Take(200).ToList();
     }
 
     public Cliente? GetById(int id)
+        => _context.Clientes.AsNoTracking().FirstOrDefault(c => c.Id == id);
+
+    public void Add(Cliente cliente)
     {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-
-        string sql = "SELECT id, nome, email, cpf, ativo FROM clientes WHERE id = @Id";
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Id", id);
-
-        using var reader = cmd.ExecuteReader();
-        if (!reader.Read()) return null;
-
-        return new Cliente
-        {
-            Id = reader.GetInt32("id"),
-            Nome = reader.GetString("nome"),
-            Email = reader.GetString("email"),
-            Cpf = reader.IsDBNull(reader.GetOrdinal("cpf")) ? null : reader.GetString("cpf"),
-            Ativo = reader.GetBoolean("ativo")
-        };
+        _context.Clientes.Add(cliente);
+        _context.SaveChanges();
     }
 
-    public void Add(Cliente c)
+    public void Update(Cliente cliente)
     {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-
-        string sql = @"INSERT INTO clientes (nome, email, cpf, ativo)
-                       VALUES (@Nome, @Email, @Cpf, @Ativo);
-                       SELECT LAST_INSERT_ID();";
-
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Nome", c.Nome);
-        cmd.Parameters.AddWithValue("@Email", c.Email);
-        cmd.Parameters.AddWithValue("@Cpf", (object?)c.Cpf ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@Ativo", c.Ativo);
-
-        var idGerado = cmd.ExecuteScalar();
-        c.Id = Convert.ToInt32(idGerado);
-    }
-
-    public void Update(Cliente c)
-    {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-
-        string sql = @"UPDATE clientes
-                       SET nome = @Nome, email = @Email, cpf = @Cpf, ativo = @Ativo
-                       WHERE id = @Id";
-
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Nome", c.Nome);
-        cmd.Parameters.AddWithValue("@Email", c.Email);
-        cmd.Parameters.AddWithValue("@Cpf", (object?)c.Cpf ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@Ativo", c.Ativo);
-        cmd.Parameters.AddWithValue("@Id", c.Id);
-
-        cmd.ExecuteNonQuery();
-    }
-
-    public void Delete(int id)
-    {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-
-        string sql = "DELETE FROM clientes WHERE id = @Id";
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Id", id);
-
-        cmd.ExecuteNonQuery();
+        _context.Clientes.Update(cliente);
+        _context.SaveChanges();
     }
 }

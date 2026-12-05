@@ -8,10 +8,10 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<Produto> Produtos => Set<Produto>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Venda> Vendas => Set<Venda>();
-    
-    // ✅ ADICIONADO: Para o EF Core saber que esta entidade existe
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Configuracao> Configuracoes => Set<Configuracao>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,22 +19,43 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("produtos");
             entity.Property(p => p.Id).HasColumnName("id");
-            entity.Property(p => p.Nome).HasColumnName("nome");
+            entity.Property(p => p.Nome).HasColumnName("nome").HasMaxLength(100).IsRequired();
+            // Categoria como texto ("Refeicao", "Proteina", "Bebida"): fácil de ler direto no banco
+            entity.Property(p => p.Categoria).HasColumnName("categoria").HasMaxLength(20).IsRequired();
             entity.Property(p => p.Preco).HasColumnName("preco").HasPrecision(10, 2);
+            entity.Property(p => p.ProteinasIncluidas).HasColumnName("proteinas_incluidas");
             entity.Property(p => p.Estoque).HasColumnName("estoque");
+            entity.Property(p => p.EstoqueMinimo).HasColumnName("estoque_minimo");
             entity.Property(p => p.Ativo).HasColumnName("ativo");
             entity.Property(p => p.Foto).HasColumnName("foto").HasMaxLength(255);
-
+            entity.HasIndex(p => new { p.Categoria, p.Ativo }).HasDatabaseName("idx_produtos_categoria");
         });
 
         modelBuilder.Entity<Cliente>(entity =>
         {
             entity.ToTable("clientes");
             entity.Property(c => c.Id).HasColumnName("id");
-            entity.Property(c => c.Nome).HasColumnName("nome");
-            entity.Property(c => c.Email).HasColumnName("email");
-            entity.Property(c => c.Cpf).HasColumnName("cpf");
+            entity.Property(c => c.Nome).HasColumnName("nome").HasMaxLength(100).IsRequired();
+            // Telefone e CPF guardados só com os dígitos (a máscara é coisa da tela)
+            entity.Property(c => c.Telefone).HasColumnName("telefone").HasMaxLength(11).IsRequired();
+            entity.Property(c => c.Email).HasColumnName("email").HasMaxLength(100);
+            entity.Property(c => c.Cpf).HasColumnName("cpf").HasMaxLength(11);
+            entity.Property(c => c.Cep).HasColumnName("cep").HasMaxLength(8);
+            entity.Property(c => c.Logradouro).HasColumnName("logradouro").HasMaxLength(150);
+            entity.Property(c => c.Numero).HasColumnName("numero").HasMaxLength(10);
+            entity.Property(c => c.Bairro).HasColumnName("bairro").HasMaxLength(80);
+            entity.Property(c => c.Cidade).HasColumnName("cidade").HasMaxLength(80);
             entity.Property(c => c.Ativo).HasColumnName("ativo");
+            entity.HasIndex(c => c.Nome).HasDatabaseName("idx_clientes_nome");
+        });
+
+        // Configurações: uma linha só (id = 1), criada pelo seed
+        modelBuilder.Entity<Configuracao>(entity =>
+        {
+            entity.ToTable("configuracoes");
+            entity.Property(c => c.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(c => c.FichaObrigatoria).HasColumnName("ficha_obrigatoria");
+            entity.Property(c => c.VenderSemEstoque).HasColumnName("vender_sem_estoque");
         });
 
         modelBuilder.Entity<Venda>(entity =>

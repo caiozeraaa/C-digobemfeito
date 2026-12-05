@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.FileProviders;
 using System.Text;
 using Minhaapi.Data;
 using Minhaapi.Repositories;
@@ -25,6 +26,7 @@ builder.Services.AddScoped<IProdutoService, ProdutoService>();
 builder.Services.AddScoped<IFotoService, FotoService>();
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
 
 // 2. Banco de Dados
 // A connection string fica no appsettings.Development.json, que NÃO vai para o Git.
@@ -93,12 +95,21 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
-    SeedDados.Executar(db, app.Logger);
+    SeedDados.Executar(db, app.Logger, app.Environment.ContentRootPath);
 }
 
 app.UseCors("FrontendPolicy");
 app.UseAuthentication();  // 1º quem é você?
-app.UseStaticFiles();
+// Fotos dos produtos: servidas como arquivo em /uploads/produtos/<nome>.
+// Ficam antes do UseAuthorization de propósito: são públicas (só fotos de comida),
+// assim a tag <img> do navegador consegue carregar sem mandar o token.
+var pastaUploads = Path.Combine(app.Environment.ContentRootPath, "uploads");
+Directory.CreateDirectory(pastaUploads);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(pastaUploads),
+    RequestPath = "/uploads"
+});
 app.UseAuthorization();   // 2º você pode entrar?
 app.MapControllers();
 app.Run();

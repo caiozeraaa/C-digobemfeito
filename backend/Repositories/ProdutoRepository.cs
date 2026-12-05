@@ -7,13 +7,17 @@ public class ProdutoRepository : IProdutoRepository
 {
     private readonly AppDbContext _context;
 
-    public ProdutoRepository(AppDbContext context)
-    {
-        _context = context;
-    }
+    public ProdutoRepository(AppDbContext context) => _context = context;
 
-    public IEnumerable<Produto> GetAll()
-        => _context.Produtos.AsNoTracking().ToList();
+    public List<Produto> Listar(string? categoria, bool apenasAtivos)
+    {
+        var consulta = _context.Produtos.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(categoria))
+            consulta = consulta.Where(p => p.Categoria == categoria);
+        if (apenasAtivos)
+            consulta = consulta.Where(p => p.Ativo);
+        return consulta.OrderBy(p => p.Categoria).ThenBy(p => p.Nome).ToList();
+    }
 
     public Produto? GetById(int id)
         => _context.Produtos.AsNoTracking().FirstOrDefault(p => p.Id == id);
@@ -30,38 +34,28 @@ public class ProdutoRepository : IProdutoRepository
         _context.SaveChanges();
     }
 
-    public void Delete(int id)
+    public void AtualizarFoto(int id, string? nomeArquivo)
     {
-        var produto = _context.Produtos.Find(id);
-        if (produto is not null)
-        {
-            _context.Produtos.Remove(produto);
-            _context.SaveChanges();
-        }
+        _context.Produtos
+            .Where(p => p.Id == id)
+            .ExecuteUpdate(s => s.SetProperty(p => p.Foto, nomeArquivo));
     }
+
+    // Existe outro produto ativo na categoria Proteína? (só pode haver a "Proteína extra")
+    public bool ExisteOutraProteinaAtiva(int idIgnorado)
+        => _context.Produtos.Any(p => p.Categoria == Categorias.Proteina && p.Ativo && p.Id != idIgnorado);
 
     public void DecrementarEstoque(int produtoId, int quantidade)
     {
         _context.Produtos
             .Where(p => p.Id == produtoId)
-            .ExecuteUpdate(setters => setters
-                .SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
+            .ExecuteUpdate(s => s.SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
     }
 
     public void IncrementarEstoque(int produtoId, int quantidade)
     {
         _context.Produtos
             .Where(p => p.Id == produtoId)
-            .ExecuteUpdate(setters => setters
-                .SetProperty(p => p.Estoque, p => p.Estoque + quantidade));
-    }
-
-    // ✅ CORRIGIDO: mesmo padrão EF dos métodos de estoque, sem MySqlConnection
-    public void AtualizarFoto(int id, string? nomeArquivo)
-    {
-        _context.Produtos
-            .Where(p => p.Id == id)
-            .ExecuteUpdate(setters => setters
-                .SetProperty(p => p.Foto, nomeArquivo));
+            .ExecuteUpdate(s => s.SetProperty(p => p.Estoque, p => p.Estoque + quantidade));
     }
 }

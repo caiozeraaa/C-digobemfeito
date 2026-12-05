@@ -3,7 +3,7 @@
 Sistema web de atendimento, caixa e estoque para uma churrascaria self-service que cobra por refeição e por proteína.
 Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 
-> **Estado atual:** login com JWT e dois perfis (Administrador e Caixa). Em construção: cadastros, atendimento e painel.
+> **Estado atual:** login com JWT e dois perfis (Administrador e Caixa), cadastro de produtos (com fotos) e de clientes. Em construção: atendimento e painel.
 
 ## Tecnologias
 
