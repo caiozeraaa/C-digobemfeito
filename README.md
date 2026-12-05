@@ -3,7 +3,7 @@
 Sistema web de atendimento, caixa e estoque para uma churrascaria self-service que cobra por refeição e por proteína.
 Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 
-> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado e histórico de vendas. Em construção: painel do dono.
+> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, histórico de vendas e painel do dono (faturamento, ticket médio, formas de pagamento, estoque baixo e perdas do dia).
 
 ## Tecnologias
 
@@ -54,7 +54,7 @@ dotnet run --launch-profile http
 ```
 
 A API sobe em `http://localhost:5085` e o Swagger em `http://localhost:5085/swagger`.
-Em Development, ao iniciar, ela **aplica as migrations** (criando o banco do zero se preciso) e **cadastra os dados iniciais**, sem duplicar.
+Em Development, ao iniciar, ela **aplica as migrations** (criando o banco do zero se preciso) e **cadastra os dados iniciais**, sem duplicar: usuários, produtos com foto, clientes e 30 dias de vendas de exemplo para o painel. Para recomeçar com dados novos: `dotnet ef database drop -f` e rode de novo.
 
 Em outro terminal, o frontend:
 

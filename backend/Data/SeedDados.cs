@@ -17,6 +17,7 @@ public static class SeedDados
         GarantirConfiguracao(db);
         GarantirProdutos(db, logger, pastaProjeto);
         GarantirClientes(db, logger);
+        SeedHistorico.Executar(db, logger); // 30 dias de vendas, só num banco sem vendas
     }
 
     // Cria o usuário de teste se ele não existir.

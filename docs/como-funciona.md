@@ -301,3 +301,57 @@ Login do Caixa → F2 + ficha + Enter → Refeição no local com 4 proteínas �
 3. **"Como funcionam os atalhos sem atrapalhar a digitação?"** Um `useEffect` registra um `keydown` na janela. A função `digitandoEmCampo` olha se o foco está num `input`, `select` ou `textarea`; se estiver, o atalho é ignorado.
 4. **"Por que a senha errada não desloga o usuário?"** O interceptor do axios só desloga no **401** (token inválido). Autorização recusada é **403**: o Caixa continua logado e vê a mensagem no modal.
 5. **"Por que a proteína extra não tem botão de remover?"** Ela é consequência da quantidade de proteínas da refeição. Para corrigir, remove-se a refeição (que leva a extra junto) e lança-se de novo, e a API recusa remover só a extra. Assim a conta nunca fica com uma extra "órfã".
+
+## Painel do Dono
+
+Tela `/painel`, **só para o Administrador** (menu escondido para o Caixa e a rota responde 403 se ele tentar pela API).
+
+### Caminho da requisição
+
+```
+PainelPage (React)                 escolhe o período: hoje, 7 ou 30 dias
+  → painelService.buscar(periodo)  GET /api/painel?periodo=7
+  → PainelController               [Authorize(Roles = "Administrador")]
+  → PainelService.Montar           soma, agrupa e monta os indicadores
+  → PainelRepository               consultas EF Core (só leitura)
+  ← PainelResponse (JSON)          a tela só desenha cards, gráficos e tabelas
+```
+
+### O que cada indicador conta
+
+| Indicador | Regra |
+|---|---|
+| Faturamento, vendas pagas, ticket médio | Só vendas com status **Paga** no período (pela data operacional). Venda estornada sai da conta. Ticket médio = faturamento ÷ quantidade de vendas pagas. |
+| Refeições por tipo, proteínas extras, bebidas por tipo | Itens **não removidos** dessas vendas pagas. |
+| Formas de pagamento | Total e quantidade por Dinheiro, Pix, Débito e Crédito (gráfico de rosca). |
+| Faturamento por dia | Gráfico de barras com pelo menos 7 dias, mesmo quando o filtro é "hoje", para dar contexto. |
+| Em andamento agora | Atendimentos com status Aberta ou Apresentada, em qualquer data. |
+| Estoque baixo | Bebidas ativas com `estoque <= estoque_minimo`. |
+| Perdas de hoje | Sempre do dia de hoje: itens removidos (marcando se foi **antes ou depois do Receber**), cancelamentos com itens e estornos, agrupados **por operador** e listados um a um com motivo e quem autorizou. |
+
+Todo o cálculo é feito no servidor. A tela não soma nada.
+
+### Histórico de 30 dias (seed)
+
+Para o painel ter o que mostrar na demonstração, o `Data/SeedHistorico.cs` cria 30 dias de vendas **só se o banco não tiver nenhuma venda**. Ele usa `Random(2026)` (semente fixa), então o histórico sai igual toda vez. O fim de semana tem mais movimento. Hoje recebe 22 vendas nas últimas 3 horas, com algumas remoções, um cancelamento e um estorno, e dois atendimentos ainda abertos (fichas 7 e 15). O seed não mexe no estoque.
+
+Para recomeçar a demonstração do zero (o "hoje" fica cheio de novo):
+
+```bash
+cd backend
+dotnet ef database drop -f
+dotnet run --launch-profile http
+```
+
+### Testado
+
+- Pela API: o faturamento de hoje bate com a soma das vendas pagas de `GET /api/vendas`; as perdas de hoje batem com os itens removidos, cancelamentos e estornos; o Caixa recebe 403 em `/api/painel`.
+- No navegador (Edge, automatizado): o Admin vê cards, gráficos e tabelas nos três períodos; o Caixa não vê o menu e, digitando `/painel`, cai em "Acesso negado". Nenhum erro no console.
+
+### Perguntas prováveis do professor
+
+1. **"Por que o painel não usa os dados que a tela de Vendas já carregou?"** Porque a lista de Vendas traz no máximo 300 vendas (e todos os itens de cada uma), e o painel precisa somar o período inteiro. Somar no servidor também garante que dinheiro só é calculado num lugar.
+2. **"Uma venda estornada entra no faturamento?"** Não. O faturamento conta só status **Paga**. O estorno muda a venda para Estornada, então ela sai da soma e aparece em "Perdas de hoje".
+3. **"Como o Caixa é impedido de ver o painel?"** Em dois lugares: no front, o menu e a rota checam o perfil; na API, o `[Authorize(Roles = "Administrador")]` devolve 403. O front é só conforto, quem protege é a API.
+4. **"Por que separar remoção antes e depois do Receber?"** Antes do Receber é correção normal de lançamento, sem senha. Depois, o cliente já viu a conta, então exige o Administrador e é o caso que o dono quer acompanhar.
+5. **"Esses dados são reais?"** São gerados pelo seed para a demonstração, com semente fixa para sair sempre igual. Em produção o seed não roda, porque ele só executa em Development e com o banco sem vendas.

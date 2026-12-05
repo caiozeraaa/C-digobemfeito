@@ -4,7 +4,7 @@ import { ToastProvider } from './context/ToastContext'
 import AppLayout from './components/layout/AppLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
-import DashboardPage from './pages/DashboardPage'
+import PainelPage from './pages/PainelPage'
 import AtendimentoPage from './pages/AtendimentoPage'
 import ProdutosPage from './pages/ProdutosPage'
 import ClientesPage from './pages/ClientesPage'
@@ -27,7 +27,7 @@ function App() {
 
             {/* Telas internas: exigem login e usam o menu lateral */}
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-              <Route path="/painel" element={<ProtectedRoute perfis={['Administrador']}><DashboardPage /></ProtectedRoute>} />
+              <Route path="/painel" element={<ProtectedRoute perfis={['Administrador']}><PainelPage /></ProtectedRoute>} />
               <Route path="/atendimento" element={<AtendimentoPage />} />
               <Route path="/vendas" element={<VendasPage />} />
               <Route path="/clientes" element={<ClientesPage />} />
