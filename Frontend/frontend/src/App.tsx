@@ -9,6 +9,9 @@ import AtendimentoPage from './pages/AtendimentoPage'
 import ProdutosPage from './pages/ProdutosPage'
 import ClientesPage from './pages/ClientesPage'
 import VendasPage from './pages/VendasPage'
+import CaixaPage from './pages/CaixaPage'
+import EstoquePage from './pages/EstoquePage'
+import ConfiguracoesPage from './pages/ConfiguracoesPage'
 import { telaInicial } from './utils/rotas'
 
 // "/" leva cada perfil para a sua tela inicial
@@ -32,6 +35,9 @@ function App() {
               <Route path="/vendas" element={<VendasPage />} />
               <Route path="/clientes" element={<ClientesPage />} />
               <Route path="/produtos" element={<ProtectedRoute perfis={['Administrador']}><ProdutosPage /></ProtectedRoute>} />
+              <Route path="/caixa" element={<CaixaPage />} />
+              <Route path="/estoque" element={<ProtectedRoute perfis={['Administrador']}><EstoquePage /></ProtectedRoute>} />
+              <Route path="/configuracoes" element={<ProtectedRoute perfis={['Administrador']}><ConfiguracoesPage /></ProtectedRoute>} />
             </Route>
 
             <Route path="*" element={<Inicio />} />

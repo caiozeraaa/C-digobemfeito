@@ -9,7 +9,8 @@ import { painelService } from '../services/painelService'
 import { useToast } from '../context/ToastContext'
 import { usePainelTempoReal, type EstadoConexao } from '../hooks/usePainelTempoReal'
 import { mensagemDeErro } from '../utils/erros'
-import { formatarMoeda } from '../utils/formatadores'
+import { formatarHora, formatarMoeda } from '../utils/formatadores'
+import { Link } from 'react-router-dom'
 import type { AvisoPainel, Painel, PeriodoPainel } from '../types/Painel'
 import '../styles/painel.css'
 
@@ -55,7 +56,7 @@ function PainelPage() {
   const acoes = (
     <>
       <span className={`ao-vivo conexao-${conexao}`} role="status" title="Atualização automática pelo SignalR">
-        <i aria-hidden="true" />{ROTULO_CONEXAO[conexao]}
+        <i className="ao-vivo-dot" aria-hidden="true" />{ROTULO_CONEXAO[conexao]}
       </span>
       <select className="select-filtro" aria-label="Período" value={periodo} onChange={(e) => { setPainel(null); setPeriodo(e.target.value as PeriodoPainel) }}>
         <option value="hoje">Hoje</option>
@@ -90,6 +91,19 @@ function PainelPage() {
         <div className="cartao-stat"><span className="stat-ic">🥩</span><div><span className="stat-label">Proteínas extras</span><strong>{painel.proteinasExtras}</strong></div></div>
         <div className="cartao-stat"><span className="stat-ic">🥤</span><div><span className="stat-label">Bebidas vendidas</span><strong>{totalBebidas}</strong></div></div>
         <div className="cartao-stat"><span className="stat-ic">🔥</span><div><span className="stat-label">Em andamento agora</span><strong>{painel.atendimentosAbertos}</strong></div></div>
+        {/* Caixa agora: o dono vê quanto deveria haver em dinheiro na gaveta (o operador não vê) */}
+        <Link to="/caixa" className="cartao-stat cartao-stat-link" title="Abrir a tela do caixa">
+          <span className="stat-ic">{painel.situacaoCaixa ? '🟢' : '🔒'}</span>
+          {painel.situacaoCaixa ? (
+            <div>
+              <span className="stat-label">Caixa aberto às {formatarHora(painel.situacaoCaixa.abertoEm)}</span>
+              <strong>{formatarMoeda(painel.situacaoCaixa.composicao.esperado)}</strong>
+              <span className="suave" style={{ fontSize: 12.5 }}>esperado em dinheiro · sangrias {formatarMoeda(painel.situacaoCaixa.composicao.sangrias)}</span>
+            </div>
+          ) : (
+            <div><span className="stat-label">Caixa</span><strong>Fechado</strong></div>
+          )}
+        </Link>
       </div>
 
       <div className="painel-grade">

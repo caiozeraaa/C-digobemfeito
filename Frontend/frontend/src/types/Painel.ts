@@ -1,3 +1,5 @@
+import type { Caixa } from './Caixa'
+
 export interface QuantidadePorNome { nome: string; quantidade: number; valor: number }
 export interface ValorPorForma { forma: string; quantidade: number; valor: number }
 export interface ValorPorDia { data: string; quantidade: number; valor: number }
@@ -37,6 +39,7 @@ export interface Painel {
   atendimentosAbertos: number
   estoqueBaixo: EstoqueBaixoItem[]
   perdasHoje: { total: number; porOperador: PerdaPorOperador[]; ocorrencias: Ocorrencia[] }
+  situacaoCaixa: Caixa | null // null = nenhum caixa aberto agora
 }
 
 export type PeriodoPainel = 'hoje' | '7' | '30'

@@ -1,0 +1,47 @@
+/* Caixa, Estoque e Configurações */
+
+/* Barra do caixa no topo do Atendimento */
+.barra-caixa { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-radius: 12px; padding: 8px 14px; margin-bottom: 12px; font-weight: 600; font-size: 14px; }
+.barra-caixa span { display: inline-flex; align-items: center; gap: 8px; }
+.barra-caixa-aberto { background: var(--verde-suave); color: var(--verde); }
+.barra-caixa-fechado { background: var(--ambar-suave); color: var(--ambar); border: 1px solid #F2D8AC; padding: 12px 14px; }
+
+.caixa-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.caixa-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+@media (max-width: 1150px) { .caixa-grade { grid-template-columns: 1fr; } }
+.caixa-grade .rolagem { max-height: 360px; overflow: auto; }
+
+/* Caixa fechado: cartão de abertura */
+.caixa-abrir { max-width: 460px; padding: 22px; margin-bottom: 14px; }
+.caixa-abrir h2 { margin: 0 0 4px; font-family: var(--fonte-titulo); font-size: 19px; }
+.caixa-abrir p { margin: 0 0 16px; }
+
+/* Valor em destaque no campo de dinheiro */
+.campo input.input-dinheiro { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Resultado do fechamento: esperado × contado */
+.resultado-caixa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.resultado-caixa > div { border: 1px solid var(--borda); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+.resultado-caixa strong { font-size: 18px; font-variant-numeric: tabular-nums; font-family: var(--fonte-titulo); }
+.resultado-caixa .dif-ok { background: var(--verde-suave); color: var(--verde); border-color: transparent; }
+.resultado-caixa .dif-falta { background: var(--vermelho-suave); color: var(--vermelho); border-color: transparent; }
+.resultado-caixa .dif-sobra { background: var(--ambar-suave); color: var(--ambar); border-color: transparent; }
+.composicao { list-style: none; margin: 0 0 14px; padding: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.composicao li { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px dashed var(--borda); }
+.composicao li.total { border-bottom: none; font-weight: 800; border-top: 2px solid var(--borda); margin-top: 2px; }
+.secao-titulo { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); font-weight: 800; }
+
+.valor-pos { color: var(--verde); font-weight: 700; }
+.valor-neg { color: var(--vermelho); font-weight: 700; }
+
+/* Configurações */
+.config-lista { max-width: 640px; }
+.config-item { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 18px; border-bottom: 1px solid var(--borda); }
+.config-item:last-of-type { border-bottom: none; }
+.config-item strong { display: block; margin-bottom: 3px; }
+.config-item .suave { font-size: 13.5px; display: block; }
+.config-item input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--brasa); flex-shrink: 0; }
+.config-item .campo { margin: 0; width: 150px; flex-shrink: 0; }
+.config-rodape { padding: 14px 18px; display: flex; justify-content: flex-end; }
+
+@media (max-width: 640px) { .resultado-caixa { grid-template-columns: 1fr; } }

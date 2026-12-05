@@ -590,3 +590,72 @@ Entrada manual      POST /api/estoque/movimentacoes { produtoId, tipo, quantidad
 3. **"Por que gravar o esperado em vez de calcular quando precisar?"** Porque o fechamento é um documento: o que valeu naquele dia tem que continuar igual. Se uma regra mudar ou alguém corrigir um dado depois, o fechamento antigo não pode mudar sozinho.
 4. **"Uma venda paga em dinheiro e estornada entra no esperado?"** Entra duas vezes, com sinais opostos: a venda soma no caixa em que foi paga (o dinheiro entrou), e o estorno subtrai no caixa em que foi feito (o dinheiro saiu). Se for no mesmo caixa, se anulam.
 5. **"Por que o estoque tem uma tabela de histórico se o produto já tem o campo estoque?"** O campo diz **quanto** tem; o histórico diz **por quê**. Com ele dá para explicar qualquer número: vendeu 3, devolveu 3, chegou um fardo de 24, quebraram 2, a contagem deu 40. Cada linha guarda o estoque depois, então dá para conferir a sequência.
+
+## Caixa, estoque e configurações: as telas
+
+Telas novas no front, ligadas aos endpoints da seção anterior:
+
+| Tela | Quem vê | O que faz |
+|---|---|---|
+| **Caixa** (`/caixa`) | os dois perfis | abrir com o saldo inicial, sangria, suprimento, fechamento cego; o Administrador também vê o histórico |
+| **Estoque** (`/estoque`) | Administrador | posição das bebidas, entrada, saída, ajuste e histórico com filtros |
+| **Configurações** (`/configuracoes`) | Administrador | ficha obrigatória, vender sem estoque, limite de sangria e "suprimento exige senha" |
+
+Além delas:
+- **Atendimento:** ganhou uma barra no topo. Verde mostra "Caixa aberto às 13:42 por Bruno Lima". Âmbar mostra "Caixa fechado" com o botão "Abrir caixa". Com o caixa fechado, o F2 e o "＋ Novo atendimento" só mostram um aviso.
+- **Painel:** ganhou o cartão do caixa, com o esperado em dinheiro naquele momento (só o dono vê).
+- **Produtos:** ao editar uma bebida, o estoque fica travado, com a dica "use a tela Estoque".
+
+### Caminho do fechamento cego (front)
+
+```
+CaixaPage ─ "Fechar caixa" ─► ModalFecharCaixa
+  └─ o operador digita o valor contado (a tela NÃO tem o esperado: GET /caixas/atual não devolve)
+     └─ caixaService.fechar(valor) → POST /api/caixas/atual/fechar
+          └─ a resposta (CaixaResponse) traz contado, esperado, diferença e composição
+             └─ o mesmo modal troca para o "resultado" (ResumoCaixa) → Concluir → recarrega a tela
+```
+
+### Sangria: quando aparece o bloco do Administrador
+
+O `ModalMovimentoCaixa` calcula o disponível sem senha: limite menos o já retirado, valores que vêm no `GET /caixas/atual`. Enquanto o operador digita, o bloco de e-mail e senha aparece se o valor passar do disponível. Quem decide de verdade é a API. Se ela responder 403 (por exemplo, porque outro operador fez uma sangria no meio tempo), o modal mostra o bloco e a mensagem, e o operador tenta de novo. No suprimento, o bloco aparece conforme a configuração `suprimentoExigeSenha`.
+
+### Componentes
+
+- `pages/CaixaPage.tsx`, `pages/EstoquePage.tsx`, `pages/ConfiguracoesPage.tsx`
+- `components/caixa/`:
+  - `ModalMovimentoCaixa`: sangria e suprimento;
+  - `ModalFecharCaixa`: fechamento cego;
+  - `ResumoCaixa`: contado, esperado, diferença e composição;
+  - `TabelaMovimentos`;
+  - `HistoricoCaixas`: só Admin, com filtros de data e detalhe em modal.
+- `components/estoque/ModalMovimentarEstoque.tsx`: mostra uma prévia "52 → 64". O número que vale é o devolvido pela API.
+- `services/caixaService.ts`, `services/estoqueService.ts`, `configuracaoService.salvar`, `types/Caixa.ts`, `types/Estoque.ts`.
+- `utils/formatadores.lerValor`: aceita "150,50", "150.50" e "1.234,56".
+- Os cartões de números (`.cartao-stat`) foram do `painel.css` para o `tema.css`, porque o Caixa também os usa.
+
+### Testado (27 verificações no navegador, Edge via Playwright)
+
+- **Caixa (operador):**
+  - vê a barra verde no Atendimento e o menu sem Estoque/Configurações;
+  - não vê o histórico nem o esperado;
+  - sangria de R$ 50 passa sem senha; digitar R$ 120 mostra o bloco do Administrador;
+  - senha errada mostra o erro dentro do modal; com a senha certa aparece "autorizado por";
+  - suprimento já abre pedindo a senha;
+  - com atendimentos em andamento, o fechamento fica bloqueado;
+  - depois de fechar aparecem contado, esperado e diferença;
+  - com o caixa fechado, o F2 só avisa; dá para reabrir pelo botão da barra.
+- **Administrador:**
+  - o cartão do caixa aparece no Painel;
+  - o histórico mostra 31 caixas, e o detalhe mostra a composição;
+  - entrada de estoque 52 → 64; saída maior que o estoque é recusada pela API;
+  - o limite de sangria é salvo e conferido na API;
+  - ao editar uma bebida, o estoque fica travado.
+- Nenhum erro no console.
+
+### Perguntas prováveis do professor
+
+1. **"Se a tela esconde o esperado, o operador não pode ver pela aba Rede do navegador?"** Não, porque o valor nem chega ao navegador do operador. O `GET /caixas/atual` (`CaixaAtualResponse`) não tem o campo: a lista de lançamentos vem sem valores. O esperado só existe na resposta do fechamento e nas rotas do Administrador. Esconder na tela não seria segurança, então quem esconde é a API.
+2. **"Por que o front calcula se a sangria precisa de senha, se a API já confere?"** Só por usabilidade: o operador vê na hora que vai precisar chamar o dono, em vez de descobrir depois de um erro. A regra continua na API. Se as duas discordarem, por exemplo com duas sangrias ao mesmo tempo, vale o 403 da API, e o modal se adapta.
+3. **"Por que travar o estoque na edição do produto?"** Para que toda mudança de estoque passe pela tela Estoque, com tipo, motivo e usuário no histórico. Se a edição do produto mudasse o número, o histórico deixaria de explicar o estoque. A API também ignora o campo na edição (defesa dupla).
+4. **"O que acontece se o operador tentar abrir atendimento com o caixa fechado?"** A tela avisa e mostra o botão "Abrir caixa". Mesmo que alguém chame a API direto, o `POST /vendas` responde 409 "O caixa está fechado", porque a venda precisa de um caixa para entrar no fechamento.

@@ -8,9 +8,12 @@ interface ItemMenu { caminho: string; rotulo: string; icone: NomeIcone; soAdmin?
 const itens: ItemMenu[] = [
   { caminho: '/painel', rotulo: 'Painel', icone: 'painel', soAdmin: true },
   { caminho: '/atendimento', rotulo: 'Atendimento', icone: 'atendimento' },
+  { caminho: '/caixa', rotulo: 'Caixa', icone: 'caixa' },
   { caminho: '/vendas', rotulo: 'Vendas', icone: 'vendas' },
   { caminho: '/clientes', rotulo: 'Clientes', icone: 'clientes' },
   { caminho: '/produtos', rotulo: 'Produtos', icone: 'produtos', soAdmin: true },
+  { caminho: '/estoque', rotulo: 'Estoque', icone: 'estoque', soAdmin: true },
+  { caminho: '/configuracoes', rotulo: 'Configurações', icone: 'configuracoes', soAdmin: true },
 ]
 
 // "Ana Souza" -> "AS"

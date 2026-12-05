@@ -32,6 +32,8 @@ function ModalProduto({ produto, categoriaInicial, aoFechar, aoSalvar }: Props) 
   const [preco, setPreco] = useState(produto ? String(produto.preco) : '')
   const [proteinas, setProteinas] = useState(String(produto?.proteinasIncluidas ?? 3))
   const [estoque, setEstoque] = useState(produto?.estoque != null ? String(produto.estoque) : '')
+  // Bebida já cadastrada: o estoque só muda pela tela Estoque (cada mudança fica no histórico)
+  const estoqueTravado = produto?.categoria === 'Bebida'
   const [estoqueMinimo, setEstoqueMinimo] = useState(produto?.estoqueMinimo != null ? String(produto.estoqueMinimo) : '')
   const [erros, setErros] = useState<Erros>({})
   const [salvando, setSalvando] = useState(false)
@@ -156,9 +158,12 @@ function ModalProduto({ produto, categoriaInicial, aoFechar, aoSalvar }: Props) 
         {categoria === 'Bebida' && (
           <div className="linha-2">
             <div className="campo">
-              <label htmlFor="prodEstoque">Estoque</label>
-              <input id="prodEstoque" type="number" step="1" min="0" value={estoque} onChange={(e) => setEstoque(e.target.value)} />
-              {erros.estoque && <div className="erro-campo">{erros.estoque}</div>}
+              <label htmlFor="prodEstoque">{estoqueTravado ? 'Estoque atual' : 'Estoque inicial'}</label>
+              <input id="prodEstoque" type="number" step="1" min="0" value={estoque} disabled={estoqueTravado}
+                onChange={(e) => setEstoque(e.target.value)} />
+              {estoqueTravado
+                ? <div className="suave" style={{ fontSize: 12.5, marginTop: 4 }}>Para mudar, use a tela Estoque (entrada, saída ou ajuste).</div>
+                : erros.estoque && <div className="erro-campo">{erros.estoque}</div>}
             </div>
             <div className="campo">
               <label htmlFor="prodMinimo">Estoque mínimo</label>

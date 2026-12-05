@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import CabecalhoPagina from '../components/comum/CabecalhoPagina'
 import { Carregando, ErroEstado, Vazio } from '../components/comum/Estados'
 import ListaAtendimentos from '../components/atendimento/ListaAtendimentos'
@@ -10,13 +11,16 @@ import ModalVincularCliente from '../components/atendimento/ModalVincularCliente
 import { vendaService } from '../services/vendaService'
 import { produtoService } from '../services/produtoService'
 import { configuracaoService, type Configuracao } from '../services/configuracaoService'
+import { caixaService } from '../services/caixaService'
 import { useToast } from '../context/ToastContext'
 import { mensagemDeErro } from '../utils/erros'
-import { formatarMoeda } from '../utils/formatadores'
+import { formatarHora, formatarMoeda } from '../utils/formatadores'
 import { digitandoEmCampo } from '../utils/teclado'
 import { FORMAS_PAGAMENTO, type FormaPagamento, type ItemVenda, type Venda } from '../types/Venda'
 import type { Produto } from '../types/Produto'
+import type { CaixaAtual } from '../types/Caixa'
 import '../styles/atendimento.css'
+import '../styles/caixa.css'
 
 type ModalAberto =
   | { tipo: 'novo' }
@@ -30,7 +34,8 @@ function AtendimentoPage() {
   const mostrarToast = useToast()
   const [abertas, setAbertas] = useState<Venda[] | null>(null)
   const [produtos, setProdutos] = useState<Produto[]>([])
-  const [config, setConfig] = useState<Configuracao>({ fichaObrigatoria: false, venderSemEstoque: false })
+  const [config, setConfig] = useState<Configuracao>({ fichaObrigatoria: false, venderSemEstoque: false, limiteSangria: 0, suprimentoExigeSenha: true })
+  const [caixa, setCaixa] = useState<CaixaAtual | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [recarregar, setRecarregar] = useState(0)
   const [venda, setVenda] = useState<Venda | null>(null) // atendimento selecionado, com os itens
@@ -41,12 +46,13 @@ function AtendimentoPage() {
   // Carrega (e recarrega depois de cada ação) a lista de abertos, os produtos ativos e a configuração
   useEffect(() => {
     let ativo = true
-    Promise.all([vendaService.listar({ apenasAbertas: true }), produtoService.listar({ apenasAtivos: true }), configuracaoService.obter()])
-      .then(([listaAbertas, listaProdutos, configuracao]) => {
+    Promise.all([vendaService.listar({ apenasAbertas: true }), produtoService.listar({ apenasAtivos: true }), configuracaoService.obter(), caixaService.atual()])
+      .then(([listaAbertas, listaProdutos, configuracao, situacaoCaixa]) => {
         if (!ativo) return
         setAbertas(listaAbertas)
         setProdutos(listaProdutos)
         setConfig(configuracao)
+        setCaixa(situacaoCaixa)
         setErro(null)
       })
       .catch((e) => { if (ativo) setErro(mensagemDeErro(e, 'Não foi possível carregar o atendimento.')) })
@@ -54,6 +60,13 @@ function AtendimentoPage() {
   }, [recarregar])
 
   const atualizarListas = () => setRecarregar((n) => n + 1)
+
+  // Sem caixa aberto não há atendimento novo (a API também recusa; aqui só evitamos o clique inútil)
+  const caixaFechado = caixa !== null && !caixa.aberto
+  function novoAtendimento() {
+    if (caixaFechado) mostrarToast('O caixa está fechado. Abra o caixa na tela Caixa.', 'alerta')
+    else setModal({ tipo: 'novo' })
+  }
 
   // Mostra o atendimento devolvido pela API. Se ele saiu do andamento (pago/cancelado), limpa a seleção.
   function aplicar(v: Venda, mensagem?: string) {
@@ -98,7 +111,7 @@ function AtendimentoPage() {
       if (modal || digitandoEmCampo(e.target)) return
       if (e.key === 'F2' || e.key === 'F3') {
         e.preventDefault() // o F3 do navegador é "procurar na página"
-        if (!ocupado) setModal({ tipo: 'novo' })
+        if (!ocupado) novoAtendimento()
         return
       }
       if (!venda || ocupado) return
@@ -127,6 +140,17 @@ function AtendimentoPage() {
   return (
     <div className="tela atendimento-tela">
       <CabecalhoPagina titulo="Atendimento" subtitulo="Atendimentos em andamento" />
+      {caixa && (caixa.aberto ? (
+        <div className="barra-caixa barra-caixa-aberto" role="status">
+          <span><i className="ao-vivo-dot" aria-hidden="true" /> Caixa aberto{caixa.abertoEm && ` às ${formatarHora(caixa.abertoEm)}`}{caixa.abertoPor && ` por ${caixa.abertoPor}`}</span>
+          <Link to="/caixa" className="btn-link">Ir para o caixa →</Link>
+        </div>
+      ) : (
+        <div className="barra-caixa barra-caixa-fechado" role="alert">
+          <span>🔒 Caixa fechado. Abra o caixa para começar os atendimentos.</span>
+          <Link to="/caixa" className="btn btn-primario">Abrir caixa</Link>
+        </div>
+      ))}
       <div className="atend-corpo">
         <ListaAtendimentos
           abertas={abertas}
@@ -134,7 +158,7 @@ function AtendimentoPage() {
           busca={busca}
           aoBuscar={setBusca}
           aoSelecionar={selecionar}
-          aoNovo={() => setModal({ tipo: 'novo' })}
+          aoNovo={novoAtendimento}
           ocupado={ocupado}
         />
 

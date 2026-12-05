@@ -19,3 +19,12 @@ export function hojeIso(deslocamentoDias = 0): string {
   d.setDate(d.getDate() + deslocamentoDias)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+
+// "150,50" ou "150.50" → 150.5 ; vazio ou inválido → NaN
+export function lerValor(texto: string): number {
+  const limpo = texto.trim().replace(/\s|R\$/g, '')
+  if (!limpo) return NaN
+  // "1.234,56" (milhar com ponto) → "1234.56"
+  const normal = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo
+  return /^\d+(\.\d{1,2})?$/.test(normal) ? Number(normal) : NaN
+}
