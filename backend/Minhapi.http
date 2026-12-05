@@ -1,0 +1,12 @@
+@Minhapi_HostAddress = http://localhost:5085
+
+### Login do Administrador (usuário de teste do seed)
+POST {{Minhapi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@churrascaria.com",
+  "senha": "123456"
+}
+
+###

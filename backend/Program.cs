@@ -1,0 +1,98 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using Minhaapi.Data;
+using Minhaapi.Repositories;
+using Minhaapi.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddControllers();
+
+// 1. Injeção de Dependência
+builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<IVendaRepository, VendaRepository>();
+builder.Services.AddScoped<IVendaService, VendaService>();
+builder.Services.AddScoped<IFuncionarioRepository, FuncionarioRepository>();
+builder.Services.AddScoped<IFuncionarioService, FuncionarioService>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IProdutoRepository, ProdutoRepository>();
+builder.Services.AddScoped<IProdutoService, ProdutoService>();
+builder.Services.AddScoped<IFotoService, FotoService>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+// 2. Banco de Dados
+// A connection string fica no appsettings.Development.json, que NÃO vai para o Git.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' não configurada. Copie appsettings.Example.json para appsettings.Development.json e preencha.");
+
+// Versão FIXA do MySQL (a instalada é a 8.0.41).
+// Por quê: o AutoDetect abre uma conexão só para descobrir a versão,
+// então até o "dotnet ef migrations add" falhava com o banco desligado.
+var versaoMySql = new MySqlServerVersion(new Version(8, 0, 41));
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseMySql(connectionString, versaoMySql));
+
+// 3. CORS: a origem do front vem da configuração (Cors:OrigemFrontend)
+var origemFrontend = builder.Configuration["Cors:OrigemFrontend"] ?? "http://localhost:5173";
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendPolicy", policy =>
+        policy.WithOrigins(origemFrontend)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials());
+});
+
+// 4. JWT Authentication
+// A chave fica fora do Git. Com menos de 32 caracteres o HMAC-SHA256 recusa a chave,
+// então falhamos logo na inicialização com uma mensagem clara.
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException(
+        "Jwt:Key ausente ou com menos de 32 caracteres. Configure no appsettings.Development.json.");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+.AddJwtBearer(opt => {
+    opt.TokenValidationParameters = new TokenValidationParameters {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ValidateIssuer = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidateAudience = true,
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        ValidateLifetime = true
+    };
+});
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+
+    // Em Development o banco nasce sozinho: aplica as migrations pendentes
+    // (cria o banco se não existir) e cadastra os dados iniciais sem duplicar.
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+    SeedDados.Executar(db, app.Logger);
+}
+
+app.UseCors("FrontendPolicy");
+app.UseAuthentication();  // 1º quem é você?
+app.UseStaticFiles();
+app.UseAuthorization();   // 2º você pode entrar?
+app.MapControllers();
+app.Run();

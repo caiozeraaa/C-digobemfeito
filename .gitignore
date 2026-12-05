@@ -1,0 +1,31 @@
+# ---------- .NET ----------
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# ---------- Node / Vite ----------
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+
+# ---------- Segredos (NUNCA versionar) ----------
+# Senha do banco, chave do JWT e senha do Gmail ficam aqui.
+appsettings.Development.json
+.env
+.env.*
+!.env.example
+
+# ---------- Arquivos enviados pelos usuários ----------
+uploads/
+
+# ---------- Editor / sistema ----------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
