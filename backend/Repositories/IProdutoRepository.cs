@@ -11,7 +11,10 @@ public interface IProdutoRepository
     void AtualizarFoto(int id, string? nomeArquivo);
     bool ExisteOutraProteinaAtiva(int idIgnorado);
 
-    // Usados pela venda antiga (serão substituídos na reescrita do atendimento)
-    void DecrementarEstoque(int produtoId, int quantidade);
-    void IncrementarEstoque(int produtoId, int quantidade);
+    // A "Proteína extra": o único produto ativo da categoria Proteína (null se não houver)
+    Produto? BuscarProteinaExtra();
+
+    // Baixa de estoque atômica. Devolve false se não havia estoque suficiente.
+    bool BaixarEstoque(int produtoId, int quantidade, bool permitirNegativo);
+    void DevolverEstoque(int produtoId, int quantidade);
 }

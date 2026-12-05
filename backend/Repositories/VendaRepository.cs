@@ -1,123 +1,109 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Minhaapi.Data;
 using Minhaapi.models;
-using Minhaapi.Repositories;
-using MySqlConnector;
+
+namespace Minhaapi.Repositories;
+
+public class FiltroVendas
+{
+    public DateOnly? De { get; set; }
+    public DateOnly? Ate { get; set; }
+    public string? Status { get; set; }
+    public string? FormaPagamento { get; set; }
+    public string? Busca { get; set; }        // número do atendimento, ficha ou nome do cliente
+    public bool ApenasAbertas { get; set; }   // Aberta ou Apresentada, de qualquer dia
+}
+
+public interface IVendaRepository
+{
+    Venda? BuscarComItens(int id);
+    Venda? TravarEBuscar(int id);
+    List<Venda> Listar(FiltroVendas filtro);
+    int ProximoNumero(DateOnly data);
+    bool FichaEmUso(int ficha, int? ignorarVendaId);
+    void Adicionar(Venda venda);
+    void Descartar(Venda venda);
+    Estorno? BuscarEstorno(int vendaId);
+    bool ExisteEstorno(int vendaId);
+    void AdicionarEstorno(Estorno estorno);
+    void Salvar();
+    IDbContextTransaction IniciarTransacao();
+}
 
 public class VendaRepository : IVendaRepository
 {
-    private readonly string _connectionString;
+    private readonly AppDbContext _db;
 
-    public VendaRepository(IConfiguration configuration)
+    public VendaRepository(AppDbContext db) => _db = db;
+
+    // Com rastreamento (sem AsNoTracking): o service altera a venda e os itens e depois chama Salvar()
+    public Venda? BuscarComItens(int id)
+        => _db.Vendas.Include(v => v.Itens).Include(v => v.Cliente).FirstOrDefault(v => v.Id == id);
+
+    // Usado no início de TODA alteração de atendimento, já dentro da transação.
+    // SELECT ... FOR UPDATE trava a linha desta venda até o Commit: se dois pedidos mexerem
+    // no mesmo atendimento ao mesmo tempo (dois cliques, dois caixas), o segundo espera o
+    // primeiro terminar e já enxerga os itens novos. Sem isso, um total poderia sobrescrever o outro.
+    public Venda? TravarEBuscar(int id)
     {
-        _connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' não configurada.");
+        _db.Database.ExecuteSqlInterpolated($"SELECT id FROM vendas WHERE id = {id} FOR UPDATE");
+        return BuscarComItens(id);
     }
 
-    public IEnumerable<VendaDetalhada> GetAll(string? clienteNome = null)
+    public List<Venda> Listar(FiltroVendas f)
     {
-        var lista = new List<VendaDetalhada>();
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
+        var consulta = _db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente).AsQueryable();
 
-        // ✅ ADICIONADO: v.cliente_id e v.produto_id para o frontend conseguir editar
-        string sql = @"SELECT v.id, v.cliente_id, v.produto_id, c.nome AS cliente_nome, p.nome AS produto_nome,
-                              v.quantidade, v.preco_unitario, v.valor_total, v.data_venda
-                       FROM vendas v
-                       JOIN clientes c ON v.cliente_id = c.id
-                       JOIN produtos p ON v.produto_id = p.id";
-
-        if (!string.IsNullOrWhiteSpace(clienteNome))
-            sql += " WHERE c.nome LIKE @ClienteNome";
-
-        using var cmd = new MySqlCommand(sql, conn);
-        if (!string.IsNullOrWhiteSpace(clienteNome))
-            cmd.Parameters.AddWithValue("@ClienteNome", $"%{clienteNome}%");
-
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
+        if (f.ApenasAbertas)
+            consulta = consulta.Where(v => v.Status == StatusVenda.Aberta || v.Status == StatusVenda.Apresentada);
+        else
         {
-            lista.Add(new VendaDetalhada
-            {
-                Id = reader.GetInt32("id"),
-                ClienteId = reader.GetInt32("cliente_id"),      // ✅ NOVO
-                ProdutoId = reader.GetInt32("produto_id"),      // ✅ NOVO
-                ClienteNome = reader.GetString("cliente_nome"),
-                ProdutoNome = reader.GetString("produto_nome"),
-                Quantidade = reader.GetInt32("quantidade"),
-                PrecoUnitario = reader.GetDecimal("preco_unitario"),
-                ValorTotal = reader.GetDecimal("valor_total"),
-                DataVenda = reader.GetDateTime("data_venda")
-            });
+            if (f.De.HasValue) consulta = consulta.Where(v => v.DataOperacional >= f.De.Value);
+            if (f.Ate.HasValue) consulta = consulta.Where(v => v.DataOperacional <= f.Ate.Value);
         }
-        return lista;
-    }
 
-    public Venda? GetById(int id)
-    {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-        string sql = "SELECT id, cliente_id, produto_id, quantidade, preco_unitario, valor_total, data_venda FROM vendas WHERE id = @Id";
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Id", id);
-        using var reader = cmd.ExecuteReader();
-        if (!reader.Read()) return null;
+        if (!string.IsNullOrWhiteSpace(f.Status)) consulta = consulta.Where(v => v.Status == f.Status);
+        if (!string.IsNullOrWhiteSpace(f.FormaPagamento)) consulta = consulta.Where(v => v.FormaPagamento == f.FormaPagamento);
 
-        return new Venda
+        if (!string.IsNullOrWhiteSpace(f.Busca))
         {
-            Id = reader.GetInt32("id"),
-            ClienteId = reader.GetInt32("cliente_id"),
-            ProdutoId = reader.GetInt32("produto_id"),
-            Quantidade = reader.GetInt32("quantidade"),
-            PrecoUnitario = reader.GetDecimal("preco_unitario"),
-            ValorTotal = reader.GetDecimal("valor_total"),
-            DataVenda = reader.GetDateTime("data_venda")
-        };
+            var texto = f.Busca.Trim().TrimStart('#');
+            // Número: procura pelo número do atendimento ou pela ficha. Texto: pelo nome do cliente.
+            consulta = int.TryParse(texto, out var numero)
+                ? consulta.Where(v => v.Numero == numero || v.Ficha == numero)
+                : consulta.Where(v => v.Cliente != null && v.Cliente.Nome.Contains(texto));
+        }
+
+        return consulta.OrderByDescending(v => v.AbertaEm).Take(300).ToList();
     }
 
-    public void Add(Venda venda)
+    public int ProximoNumero(DateOnly data)
+        => (_db.Vendas.Where(v => v.DataOperacional == data).Max(v => (int?)v.Numero) ?? 0) + 1;
+
+    // Uma ficha física não pode estar em dois atendimentos abertos ao mesmo tempo
+    public bool FichaEmUso(int ficha, int? ignorarVendaId)
+        => _db.Vendas.Any(v => v.Ficha == ficha
+                            && (v.Status == StatusVenda.Aberta || v.Status == StatusVenda.Apresentada)
+                            && v.Id != ignorarVendaId);
+
+    public void Adicionar(Venda venda)
     {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-        string sql = @"INSERT INTO vendas (cliente_id, produto_id, quantidade, preco_unitario, valor_total, data_venda)
-                       VALUES (@ClienteId, @ProdutoId, @Quantidade, @PrecoUnitario, @ValorTotal, @DataVenda);
-                       SELECT LAST_INSERT_ID();";
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@ClienteId", venda.ClienteId);
-        cmd.Parameters.AddWithValue("@ProdutoId", venda.ProdutoId);
-        cmd.Parameters.AddWithValue("@Quantidade", venda.Quantidade);
-        cmd.Parameters.AddWithValue("@PrecoUnitario", venda.PrecoUnitario);
-        cmd.Parameters.AddWithValue("@ValorTotal", venda.ValorTotal);
-        cmd.Parameters.AddWithValue("@DataVenda", venda.DataVenda);
-        var idGerado = cmd.ExecuteScalar();
-        venda.Id = Convert.ToInt32(idGerado);
+        _db.Vendas.Add(venda);
+        _db.SaveChanges();
     }
 
-    // ✅ NOVO: Atualizar Venda
-    public void Update(Venda venda)
-    {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-        string sql = @"UPDATE vendas 
-                       SET cliente_id = @ClienteId, produto_id = @ProdutoId, quantidade = @Quantidade, 
-                           preco_unitario = @PrecoUnitario, valor_total = @ValorTotal 
-                       WHERE id = @Id";
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Id", venda.Id);
-        cmd.Parameters.AddWithValue("@ClienteId", venda.ClienteId);
-        cmd.Parameters.AddWithValue("@ProdutoId", venda.ProdutoId);
-        cmd.Parameters.AddWithValue("@Quantidade", venda.Quantidade);
-        cmd.Parameters.AddWithValue("@PrecoUnitario", venda.PrecoUnitario);
-        cmd.Parameters.AddWithValue("@ValorTotal", venda.ValorTotal);
-        cmd.ExecuteNonQuery();
-    }
+    // Tira a venda da memória do EF (usado quando o INSERT falhou e vamos tentar de novo)
+    public void Descartar(Venda venda) => _db.Entry(venda).State = EntityState.Detached;
 
-    // ✅ NOVO: Excluir Venda
-    public void Delete(int id)
-    {
-        using var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-        string sql = "DELETE FROM vendas WHERE id = @Id";
-        using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Id", id);
-        cmd.ExecuteNonQuery();
-    }
+    public Estorno? BuscarEstorno(int vendaId)
+        => _db.Estornos.AsNoTracking().FirstOrDefault(e => e.VendaId == vendaId);
+
+    public bool ExisteEstorno(int vendaId) => _db.Estornos.Any(e => e.VendaId == vendaId);
+
+    public void AdicionarEstorno(Estorno estorno) => _db.Estornos.Add(estorno);
+
+    public void Salvar() => _db.SaveChanges();
+
+    public IDbContextTransaction IniciarTransacao() => _db.Database.BeginTransaction();
 }

@@ -45,14 +45,24 @@ public class ProdutoRepository : IProdutoRepository
     public bool ExisteOutraProteinaAtiva(int idIgnorado)
         => _context.Produtos.Any(p => p.Categoria == Categorias.Proteina && p.Ativo && p.Id != idIgnorado);
 
-    public void DecrementarEstoque(int produtoId, int quantidade)
+    public Produto? BuscarProteinaExtra()
+        => _context.Produtos.AsNoTracking().FirstOrDefault(p => p.Categoria == Categorias.Proteina && p.Ativo);
+
+    // UPDATE produtos SET estoque = estoque - q WHERE id = @id AND estoque >= q
+    // Tudo num comando só: o banco confere e baixa ao mesmo tempo. Se dois caixas venderem
+    // a última lata no mesmo instante, só um UPDATE encontra estoque >= q; o outro afeta 0 linhas.
+    // (Ler o estoque, comparar no C# e depois gravar deixaria uma brecha entre a leitura e a gravação.)
+    public bool BaixarEstoque(int produtoId, int quantidade, bool permitirNegativo)
     {
-        _context.Produtos
-            .Where(p => p.Id == produtoId)
-            .ExecuteUpdate(s => s.SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
+        var consulta = _context.Produtos.Where(p => p.Id == produtoId);
+        if (!permitirNegativo)
+            consulta = consulta.Where(p => p.Estoque >= quantidade);
+
+        var linhasAfetadas = consulta.ExecuteUpdate(s => s.SetProperty(p => p.Estoque, p => p.Estoque - quantidade));
+        return linhasAfetadas == 1;
     }
 
-    public void IncrementarEstoque(int produtoId, int quantidade)
+    public void DevolverEstoque(int produtoId, int quantidade)
     {
         _context.Produtos
             .Where(p => p.Id == produtoId)

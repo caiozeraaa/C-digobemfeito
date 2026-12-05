@@ -153,3 +153,91 @@ A tabela `configuracoes` tem uma linha só: `ficha_obrigatoria` e `vender_sem_es
 3. **"E se mandarem um arquivo .exe como foto?"** O `FotoService` só aceita jpg, jpeg, png e webp até 5 MB e salva com um nome aleatório (GUID). O nome enviado pelo usuário nunca vira caminho no disco. O front também confere, mas isso é só para avisar antes; a regra que vale é a do servidor.
 4. **"Por que o telefone é guardado sem máscara?"** Para a busca e a comparação funcionarem: "11988881234" acha o cliente digitado de qualquer jeito. A máscara é coisa da tela.
 5. **"Como a venda vai saber qual é a proteína extra?"** Ela é o único produto ativo da categoria `Proteina`, e o `ProdutoService` garante isso. Não dependemos do nome "Proteína extra", que o dono poderia mudar.
+
+---
+
+## Atendimento (backend)
+
+### As tabelas
+
+| Tabela | Para quê |
+|---|---|
+| `vendas` | O atendimento: número do dia (`numero` + `data_operacional`, únicos juntos), ficha, cliente (vazio = Balcão), status, total, pagamento e os registros de "quem fez" (abriu, pagou, cancelou, autorizou). |
+| `itens_venda` | Cada item lançado, com **cópia** do nome e do preço do produto. A proteína extra aponta para a refeição em `item_pai_id`. Item removido não é apagado: recebe `removido = 1`, quem removeu, quem autorizou, o motivo e se foi depois do "Receber". |
+| `estornos` | Registro separado do estorno: valor, motivo, quem pediu, quem autorizou e se as bebidas voltaram ao estoque. O índice único em `venda_id` garante um estorno só por venda. |
+
+### O ciclo do atendimento
+
+```
+Abrir ──► Aberta ──(Receber)──► Apresentada ──(Pagar)──► Paga ──(Estornar)──► Estornada
+            ▲                        │
+            └──────(Reabrir)─────────┘
+Aberta ou Apresentada ──(Cancelar)──► Cancelada
+```
+
+| Rota (`/api/vendas`) | Regra principal |
+|---|---|
+| `POST /` | Abre com o próximo número do dia. A ficha é opcional, a não ser que `ficha_obrigatoria` esteja ligada, e não pode estar em outro atendimento aberto. |
+| `POST /{id}/refeicoes` `{produtoId, proteinas}` | Só com status Aberta. `extras = max(0, proteínas − incluídas)`, que viram um item "Proteína extra" ligado à refeição. |
+| `POST /{id}/bebidas` `{produtoId, quantidade}` | Só com status Aberta. Cada lançamento é uma linha. A baixa de estoque é atômica. |
+| `POST /{id}/itens/{itemId}/remover` | Antes do 1º Receber é livre. Depois, exige Administrador e motivo. A refeição leva junto a proteína extra. A bebida volta ao estoque. |
+| `PUT /{id}/cliente` | Vincula um cliente ativo, ou `null` para Balcão. |
+| `POST /{id}/receber` | Aberta → Apresentada. Grava `apresentada_em` só na primeira vez. |
+| `POST /{id}/reabrir` | Apresentada → Aberta, para lançar mais itens. `apresentada_em` continua lá. |
+| `POST /{id}/pagar` `{formaPagamento, valorRecebido}` | Só com status Apresentada. Em dinheiro, `valorRecebido ≥ total`, e o troco é calculado no servidor. |
+| `POST /{id}/cancelar` | Sem itens, é livre. Com itens, exige Administrador e motivo, e as bebidas voltam ao estoque. |
+| `POST /{id}/estornar` | Só com status Paga, uma vez, com Administrador e motivo. `devolverEstoque` decide se as bebidas voltam. |
+| `GET /?de=&ate=&status=&forma=&busca=` e `GET /?apenasAbertas=true` | Listas. A busca aceita número (`12` ou `#012`), ficha ou nome do cliente. |
+
+### O exemplo da seção 4, passo a passo
+
+Uma refeição no local com 4 proteínas e 2 refrigerantes lata, paga com R$ 50:
+
+| Item | Conta feita no servidor | Subtotal |
+|---|---|---|
+| Refeição no local | 1 × R$ 20,00 (inclui 3 proteínas) | R$ 20,00 |
+| Proteína extra (`item_pai_id` = refeição) | max(0, 4 − 3) = 1 × R$ 5,00 | R$ 5,00 |
+| Refrigerante lata | 2 × R$ 6,00 | R$ 12,00 |
+| **Total** | | **R$ 37,00** |
+| Troco | 50,00 − 37,00 | **R$ 13,00** |
+
+O navegador mandou só `produtoId`, `proteinas: 4`, `quantidade: 2` e `valorRecebido: 50`. Nenhum preço sai do navegador.
+
+### Caminho de "lançar bebida"
+
+```
+POST /api/vendas/15/bebidas { produtoId: 4, quantidade: 2 }   (token do Caixa)
+  → VendaController.AdicionarBebida: pega o id do usuário no TOKEN (nunca no corpo)
+  → VendaService.AdicionarBebida
+      1. BEGIN TRANSACTION
+      2. SELECT id FROM vendas WHERE id = 15 FOR UPDATE   ← trava este atendimento
+      3. confere: status Aberta? quantidade 1–50? produto é bebida ativa?
+      4. UPDATE produtos SET estoque = estoque - 2 WHERE id = 4 AND estoque >= 2
+         → 0 linhas afetadas = sem estoque → erro 409 e ROLLBACK
+      5. INSERT itens_venda (cópia do nome e do preço) + recalcula vendas.total
+      6. COMMIT
+  ← 200 com o atendimento completo (itens, total, nomes de quem lançou)
+```
+
+### Erros e códigos HTTP
+
+| Código | Quando | Exemplo |
+|---|---|---|
+| 400 | Dado inválido | "Informe o valor recebido em dinheiro." |
+| 403 | E-mail ou senha do Administrador não conferem | "Autorização negada: e-mail ou senha do Administrador incorretos." |
+| 404 | Não existe | "Atendimento não encontrado." |
+| 409 | O pedido é válido, mas o estado atual não deixa | "Estoque insuficiente de Suco natural", "A conta já foi apresentada. Use Reabrir." |
+
+O 403 de autorização **não desloga** o Caixa: o front só desloga no 401, que significa token inválido.
+
+### Testado pela API (47 verificações)
+
+O exemplo de R$ 37 com troco de R$ 13, cada código de erro acima, estorno duplicado, remoção antes e depois do Receber, a proteína extra saindo junto, cancelamento com e sem itens, o preço congelado no item, a ficha obrigatória e em uso, as buscas e **9 pedidos simultâneos disputando 6 sucos**: passaram exatamente 6, e o total do atendimento bateu.
+
+### Perguntas prováveis do professor
+
+1. **"Por que o front não manda o preço ou o total?"** Porque qualquer pessoa pode editar o que o navegador envia (pelo DevTools ou pelo Postman). Se o total viesse do front, dava para pagar R$ 1 por um rodízio. O servidor busca o preço no banco e faz todas as contas.
+2. **"Para que serve a transação?"** Para a baixa de estoque e o item da venda acontecerem juntos ou não acontecerem. Se o INSERT do item falhar depois do UPDATE do estoque, o rollback devolve o estoque. Sem transação, sumiriam bebidas do estoque sem venda.
+3. **"Dois caixas vendem a última lata ao mesmo tempo. O que acontece?"** O `UPDATE ... WHERE estoque >= 1` é um comando só, e o MySQL executa um de cada vez na mesma linha. O primeiro baixa para 0; o segundo não encontra `estoque >= 1`, afeta 0 linhas e recebe "estoque insuficiente". Ler o estoque no C#, comparar e depois gravar deixaria uma brecha entre a leitura e a gravação.
+4. **"E o `SELECT ... FOR UPDATE`?"** Ele trava a linha do atendimento até o fim da transação. Nos testes, vários lançamentos simultâneos no mesmo atendimento faziam um total sobrescrever o outro. Com a trava, o segundo pedido espera o primeiro e já enxerga o item novo. A trava também impede pagar duas vezes com dois cliques.
+5. **"Como você garante que só o Administrador autoriza?"** O e-mail e a senha vão no corpo da mesma requisição da ação. O `AutorizacaoService` busca o usuário, confere o perfil e verifica a senha com BCrypt antes de remover, cancelar ou estornar. Não existe uma rota "autorizar" separada que devolva um "ok" reaproveitável. Fica gravado quem pediu (o id do token) e quem autorizou.
