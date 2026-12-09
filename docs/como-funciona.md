@@ -3,6 +3,8 @@
 Este documento explica cada parte do sistema e cresce a cada fase.
 Em cada seção há o caminho da requisição, as regras e as perguntas que o professor provavelmente fará.
 
+As seções seguem a ordem em que o sistema foi construído. Uma seção antiga pode descrever um passo que mudou depois: o login, por exemplo, ganhou o 2FA do Administrador na última seção. Para a visão geral, comece pelo `docs/guia-de-estudo.md`.
+
 ---
 
 ## Fase 0: estrutura, banco e login
@@ -70,8 +72,8 @@ Depois do login, o front guarda o token e o interceptor do `api.ts` o envia em t
 
 | Perfil | O que faz | Telas |
 |---|---|---|
-| **Administrador** (o dono) | configura, autoriza e acompanha | Painel, Atendimento, Vendas, Clientes, Produtos |
-| **Caixa** | opera o atendimento | Atendimento, Vendas, Clientes |
+| **Administrador** (o dono) | configura, autoriza e acompanha | Painel, Atendimento, Caixa, Vendas, Clientes, Produtos, Estoque, Configurações |
+| **Caixa** | opera o atendimento | Atendimento, Caixa, Vendas, Clientes |
 
 A antiga tabela `funcionario` foi **absorvida** por `usuarios`: quem usa o sistema é um usuário com um `perfil` (`Administrador` ou `Caixa`). O e-mail é único (índice `ux_usuarios_email`).
 

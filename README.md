@@ -3,7 +3,14 @@
 Sistema web de atendimento, caixa e estoque para uma churrascaria self-service que cobra por refeição e por proteína.
 Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 
-> **Estado atual:** login com JWT e dois perfis, cadastros de produtos e clientes, atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, histórico de vendas e painel do dono (faturamento, ticket médio, formas de pagamento, estoque baixo e perdas do dia). Extras: exportação de vendas e perdas em CSV para o Excel, painel em tempo real com SignalR e e-mail na venda (comprovante para o cliente e alertas para o dono).
+**O que o sistema faz:**
+- login com JWT e dois perfis (Administrador e Caixa);
+- cadastros de produtos (com foto) e de clientes;
+- atendimento completo (lançar, receber, pagar, remover, cancelar, estornar) com atalhos de teclado, e histórico de vendas;
+- painel do dono: faturamento, ticket médio, formas de pagamento, estoque baixo, perdas do dia e situação do caixa;
+- caixa com abertura, sangria, suprimento e fechamento cego; estoque de bebidas com histórico; configurações.
+
+**Extras:** exportação de vendas e perdas em CSV para o Excel, painel em tempo real com SignalR, e-mail na venda (comprovante para o cliente e alertas para o dono) e confirmação do login do Administrador por código enviado por e-mail (2FA).
 
 ## Tecnologias
 
@@ -18,7 +25,7 @@ Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 - [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0)
 - [Node.js](https://nodejs.org/) 20 ou mais novo
 - MySQL Community Server 8 rodando como serviço do Windows (porta 3306)
-- Ferramenta de migrations (opcional, só para criar migrations novas): `dotnet tool install --global dotnet-ef --version 8.0.23`
+- Ferramenta do Entity Framework, para recriar o banco e criar migrations: `dotnet tool install --global dotnet-ef --version 8.0.23`
 
 ## 1. Preparar o banco (só na primeira vez)
 
@@ -54,7 +61,7 @@ dotnet run --launch-profile http
 ```
 
 A API sobe em `http://localhost:5085` e o Swagger em `http://localhost:5085/swagger`.
-Em Development, ao iniciar, ela **aplica as migrations** (criando o banco do zero se preciso) e **cadastra os dados iniciais**, sem duplicar: usuários, produtos com foto, clientes e 30 dias de vendas de exemplo para o painel. Para recomeçar com dados novos: `dotnet ef database drop -f` e rode de novo.
+Em Development, ao iniciar, ela **aplica as migrations** (criando o banco do zero se preciso) e **cadastra os dados iniciais**, sem duplicar: usuários, produtos com foto, clientes e 30 dias de vendas de exemplo para o painel. Para recomeçar com dados novos, pare a API, rode `dotnet ef database drop -f` (dentro de `Minhapi`) e suba a API de novo.
 
 Em outro terminal, o frontend:
 
@@ -105,6 +112,28 @@ O login do **Administrador** pede, depois da senha, um **código de 6 dígitos e
 
 - **Reserva da apresentação:** `"DoisFatoresAdministrador": false` na seção `Autenticacao` desliga o 2FA (o Administrador volta a entrar só com a senha).
 
+## Banco de demonstração (dump)
+
+`docs/banco/churrascaria-demo.sql` é uma cópia do banco com os dados de exemplo, gerada pelo `mysqldump`. É a reserva da apresentação: volta o banco a um estado conhecido em segundos.
+
+Para **restaurar**, pare a API e, na pasta raiz do projeto, rode no PowerShell (a senha pedida é a do usuário `churrascaria`):
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u churrascaria -p -e "source docs/banco/churrascaria-demo.sql"
+```
+
+O arquivo apaga e recria o banco `churrascaria` inteiro (tabelas, dados e o registro das migrations). Depois é só subir a API: ela não recria nem duplica nada.
+
+Para **gerar um dump novo** do banco atual (por exemplo, na véspera da apresentação):
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe" -u churrascaria -p --databases churrascaria --add-drop-database --single-transaction --no-tablespaces --set-gtid-purged=OFF --default-character-set=utf8mb4 --skip-dump-date --result-file=docs/banco/churrascaria-demo.sql
+```
+
+Use `--result-file` em vez de `>`: no PowerShell 5, o `>` grava o arquivo em UTF-16, e o MySQL não consegue ler.
+
+As datas do dump são as do dia em que ele foi gerado (o seed cria 30 dias de vendas até "hoje" e deixa o caixa daquele dia aberto). Para ter vendas com a data de hoje, recrie o banco com o seed (`dotnet ef database drop -f` e suba a API). As fotos dos produtos não ficam no dump: as do seed são copiadas de `Minhapi/SeedData/fotos` quando a API sobe.
+
 ## Usuários de teste
 
 Criados automaticamente pelo seed, **só no ambiente de desenvolvimento**:
@@ -121,7 +150,11 @@ O Administrador confirma o login com o código do e-mail (veja "Código de acess
 ```
 Minhapi/             API .NET (Controller → Service → Repository), migrations em Minhapi/Migrations
 Frontend/frontend/   aplicação React + TypeScript
-docs/                explicação de como o sistema funciona (docs/como-funciona.md)
+docs/
+  como-funciona.md   cada parte do sistema: caminho da requisição, regras e perguntas prováveis
+  guia-de-estudo.md  o que estudar para explicar o código na apresentação
+  roteiro-demo.md    passo a passo da demonstração, preparação e planos B
+  banco/             dump do banco com os dados de demonstração
 ```
 
 ## Licença
