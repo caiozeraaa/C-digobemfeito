@@ -21,8 +21,11 @@ public class ClienteRepository : IClienteRepository
         {
             var texto = busca.Trim();
             var digitos = new string(texto.Where(char.IsDigit).ToArray());
-            consulta = digitos.Length > 0
-                ? consulta.Where(c => c.Nome.Contains(texto) || c.Telefone.Contains(digitos) || (c.Cpf != null && c.Cpf.Contains(digitos)))
+            // Telefone ou CPF só quando o texto tem apenas dígitos e símbolos de máscara: "(11) 98888-1234", "123.456.789-00".
+            // Qualquer outro texto (ex.: um e-mail com números, "joao2@gmail.com") procura no nome e no e-mail.
+            var pareceNumero = digitos.Length > 0 && texto.All(ch => char.IsDigit(ch) || " ()-./".Contains(ch));
+            consulta = pareceNumero
+                ? consulta.Where(c => c.Telefone.Contains(digitos) || (c.Cpf != null && c.Cpf.Contains(digitos)))
                 : consulta.Where(c => c.Nome.Contains(texto) || (c.Email != null && c.Email.Contains(texto)));
         }
 
