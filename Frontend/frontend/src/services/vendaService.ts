@@ -14,6 +14,14 @@ export const vendaService = {
   exportar: (filtro: FiltroVendas): Promise<void> =>
     baixarArquivo('/vendas/exportar', filtro, `vendas_${filtro.de}_a_${filtro.ate}.csv`),
 
+  // Resumo do período em PDF (só Administrador; o Caixa recebe 403)
+  resumoPdf: (filtro: FiltroVendas): Promise<void> =>
+    baixarArquivo('/relatorios/vendas/pdf', { de: filtro.de, ate: filtro.ate }, `resumo_vendas_${filtro.de}_a_${filtro.ate}.pdf`),
+
+  // Comprovante de uma venda em PDF (Caixa e Administrador)
+  comprovante: (id: number): Promise<void> =>
+    baixarArquivo(`/vendas/${id}/comprovante`, {}, `comprovante_${id}.pdf`),
+
   detalhe: async (id: number): Promise<Venda> => {
     const { data } = await api.get<Venda>(`/vendas/${id}`)
     return data

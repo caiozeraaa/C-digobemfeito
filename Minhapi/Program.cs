@@ -11,6 +11,10 @@ using Minhaapi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// QuestPDF (geração dos PDFs) na licença Community, que é gratuita para uso individual,
+// aprendizado e projetos open-source. Este é um trabalho acadêmico individual, com código aberto (MIT).
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
@@ -31,6 +35,8 @@ builder.Services.AddScoped<IPainelRepository, PainelRepository>();
 builder.Services.AddScoped<IPainelService, PainelService>();
 builder.Services.AddScoped<IExportacaoService, ExportacaoService>();
 builder.Services.AddScoped<INotificacaoService, NotificacaoService>();
+builder.Services.AddScoped<IRelatorioService, RelatorioService>();
+builder.Services.AddScoped<IPdfService, PdfService>();
 
 // E-mail (seção "Email" do appsettings). Modo "Log" escreve no console; "Smtp" envia de verdade.
 var configEmail = builder.Configuration.GetSection("Email").Get<ConfiguracaoEmail>() ?? new ConfiguracaoEmail();

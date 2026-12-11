@@ -361,13 +361,13 @@ dotnet run --launch-profile http
 ## Exportar CSV (extra)
 
 Dois botões geram arquivos `.csv` que abrem **direto no Excel em português**, sem precisar de "Importar dados":
-- **Vendas → "Exportar CSV"** (Caixa e Administrador): leva as vendas com os **mesmos filtros da tela** (período, status, forma de pagamento e busca). A tela mostra até 300 linhas; o arquivo leva todas.
+- **Vendas → "Exportar" → CSV** (Caixa e Administrador): leva as vendas com os **mesmos filtros da tela** (período, status, forma de pagamento e busca). A tela mostra até 300 linhas; o arquivo leva todas.
 - **Painel → "Exportar perdas"** (só Administrador): cada remoção, cancelamento e estorno do período escolhido (hoje, 7 ou 30 dias), com operador, motivo, quem autorizou e se foi antes ou depois do Receber.
 
 ### Caminho da requisição
 
 ```
-VendasPage: botão "Exportar CSV"
+VendasPage: botão "Exportar" → CSV
   → vendaService.exportar(filtro)       o mesmo objeto de filtro que a lista usa
   → baixarArquivo()                      axios com responseType 'blob' (leva o token)
   → GET /api/vendas/exportar?de=&ate=&status=&forma=&busca=
@@ -740,3 +740,54 @@ A verificação responde **400, e não 401**. O front faz logout automático em 
 3. **"O desafioId é um número sequencial. Isso não é um problema?"** Ele não é segredo: é só o "número do pedido". O segredo é o código, que vai para o e-mail. Conhecer o id não ajuda, porque cada desafio aceita só 5 tentativas e um login novo invalida o anterior.
 4. **"E se o Gmail cair no dia da apresentação?"** O login do Administrador responde 503 com mensagem clara, e o Caixa continua funcionando. A reserva é trocar `Email:Modo` para `Log` (o código aparece no console) ou, em último caso, desligar com `DoisFatoresAdministrador = false`. É só configuração, sem mudar código.
 5. **"Por que o 2FA é só para o Administrador?"** É ele que vê faturamento, configura regras e autoriza cancelamentos. Se alguém roubar a senha do dono, o estrago é muito maior. O Caixa faz login várias vezes por dia no balcão, e o código ali só atrasaria o atendimento.
+
+## PDF: comprovante e resumo do período (extra)
+
+Dois PDFs gerados na API com a biblioteca **QuestPDF** (versão 2026.9.2, compatível com .NET 8):
+- **Comprovante de uma venda** (Caixa e Administrador): botão **"⬇ Comprovante (PDF)"** no painel lateral da venda (tela Vendas) e no aviso de pagamento concluído (tela Atendimento). Traz número, ficha, data e hora, atendente, cliente ("Balcão" se não houver), os itens ativos com a proteína extra logo abaixo da refeição, subtotal, total, forma de pagamento, valor recebido e troco. Venda **estornada** sai com o selo vermelho "ESTORNADA" (data, motivo, quem autorizou e valor); **cancelada**, com "CANCELADA"; ainda **não paga**, com o selo âmbar "NÃO PAGA".
+- **Resumo do período** (só Administrador): **Vendas → "Exportar" → PDF (resumo do período)**. Faturamento, vendas pagas, ticket médio, totais por forma de pagamento, refeições no local, marmitas, proteínas extras, bebidas, cancelamentos, estornos e a lista de todas as vendas. Rodapé com a data de geração e "Página X de Y".
+
+Acentos, valores (`R$ 1.234,56`) e datas (`dd/MM/aaaa`) usam a cultura `pt-BR`. As cores são as do protótipo (brasa `#C2410C`, carvão `#1F1B18`).
+
+### Caminho da requisição
+
+```
+DrawerVenda / aviso de pagamento: "Comprovante (PDF)"
+  → vendaService.comprovante(id) → baixarArquivo()     axios com responseType 'blob' (leva o token)
+  → GET /api/vendas/{id}/comprovante → VendaController.Comprovante
+  → VendaService.Detalhe(id)                            a mesma venda que a tela mostra (404 se não existe)
+  → PdfService.Comprovante(venda)                       descreve a página em C# e GeneratePdf() devolve os bytes
+  ← File(bytes, "application/pdf", "comprovante_2026-12-09_015.pdf")
+
+VendasPage: "Exportar" → PDF (resumo do período)
+  → GET /api/relatorios/vendas/pdf?de=&ate=             [Authorize(Roles = "Administrador")]: Caixa recebe 403
+  → RelatorioService.ResumoVendas(de, ate)              as MESMAS consultas do Painel (IPainelRepository)
+  → PdfService.ResumoVendas(resumo)
+  ← File(bytes, "application/pdf", "resumo_vendas_2026-12-03_a_2026-12-09.pdf")
+```
+
+### As peças
+
+| Arquivo | Papel |
+|---|---|
+| `Minhapi/Program.cs` | `QuestPDF.Settings.License = LicenseType.Community` e o registro de `IPdfService` e `IRelatorioService` |
+| `Minhapi/Services/PdfService.cs` | Desenho dos dois PDFs: cabeçalho com a marca, selos, tabelas e rodapé com "Página X de Y" |
+| `Minhapi/Services/RelatorioService.cs` | Junta os números do resumo. Sem datas usa o dia operacional; data final antes da inicial dá 400 |
+| `Minhapi/Controllers/Relatorio.cs` | Rota `api/relatorios`, só Administrador |
+| `Frontend/frontend/src/components/comum/MenuExportar.tsx` | Botão "Exportar" com os formatos; mostra "Gerando…" e o erro num aviso |
+| `Frontend/frontend/src/components/comum/BotaoComprovante.tsx` | Botão do comprovante no painel lateral |
+| `Frontend/frontend/src/context/ToastContext.tsx` | O aviso aceita um botão opcional (usado no pagamento) e fica 10 s na tela quando tem botão |
+
+**Licença:** a QuestPDF Community é gratuita para uso individual, aprendizado e projetos de código aberto. Este é um trabalho acadêmico individual, com o repositório público sob a licença MIT.
+
+### Testado
+
+- **Pela API:** o resumo de 03/12 a 09/12 bate com o Painel de 7 dias no mesmo período: faturamento R$ 9.796,00, 245 vendas, ticket R$ 39,98, as quatro formas de pagamento, 241 refeições no local, 103 marmitas, 204 proteínas extras e 298 bebidas (R$ 1.793,00). O PDF tem 10 páginas, e o texto extraído mostra os acentos certos. A venda #015 (estornada) sai com "ESTORNADA", data, motivo e quem autorizou; um atendimento aberto sai com "NÃO PAGA" e, depois de cancelado, com "CANCELADA". O Caixa recebe 403 no resumo; datas invertidas dão 400; venda inexistente dá 404; sem token, 401.
+- **No navegador (Chromium, automatizado):** o Administrador vê CSV e PDF no "Exportar", e o Caixa só CSV. Os dois baixam o comprovante pelo painel lateral. Uma venda de R$ 37,00 paga com R$ 50,00 mostra o aviso "Troco R$ 13,00" com o botão "Comprovante (PDF)", e o PDF baixado traz os quatro itens e o troco.
+- **Regressão:** 2FA do Administrador, caixa atual, conexão do SignalR, CSV de vendas (com BOM) e o Caixa barrado no Painel continuam funcionando.
+
+### Perguntas prováveis do professor
+
+1. **"Por que gerar o PDF no backend, e não no navegador?"** Porque os valores saem do mesmo lugar que calcula o dinheiro, e o resumo usa as mesmas consultas do Painel, então os totais sempre batem. O arquivo também fica igual em qualquer navegador, e o resumo não depende das 300 linhas que a tela carregou.
+2. **"Como o download funciona se a rota exige login?"** Um link comum (`<a href>`) não manda o cabeçalho `Authorization`. O `baixarArquivo` busca o arquivo pelo axios (que coloca o token) com `responseType: 'blob'`, cria um endereço temporário com `URL.createObjectURL` e clica num link invisível. O nome do arquivo vem do cabeçalho `Content-Disposition`, que o CORS libera com `WithExposedHeaders`.
+3. **"O Caixa consegue baixar o resumo chamando a URL direto?"** Não. A rota tem `[Authorize(Roles = "Administrador")]` e responde 403. Esconder a opção na tela é só conforto; quem protege é a API. Já o comprovante é liberado para os dois perfis, porque o Caixa precisa entregá-lo ao cliente.

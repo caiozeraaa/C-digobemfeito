@@ -14,11 +14,13 @@ public class VendaController : ControllerBase
 {
     private readonly IVendaService _service;
     private readonly IExportacaoService _exportacao;
+    private readonly IPdfService _pdf;
 
-    public VendaController(IVendaService service, IExportacaoService exportacao)
+    public VendaController(IVendaService service, IExportacaoService exportacao, IPdfService pdf)
     {
         _service = service;
         _exportacao = exportacao;
+        _pdf = pdf;
     }
 
     // Id do usuário logado, lido do token (claim NameIdentifier). Nunca vem do corpo do pedido.
@@ -56,6 +58,20 @@ public class VendaController : ControllerBase
 
     [HttpGet("{id}")]
     public IActionResult Detalhe(int id) => Executar(() => _service.Detalhe(id));
+
+    // GET /api/vendas/15/comprovante  → PDF da venda (Caixa e Administrador).
+    // Estornada, cancelada ou ainda não paga: o PDF sai com um selo grande avisando.
+    [HttpGet("{id}/comprovante")]
+    public IActionResult Comprovante(int id)
+    {
+        try
+        {
+            var venda = _service.Detalhe(id);
+            return File(_pdf.Comprovante(venda), "application/pdf",
+                $"comprovante_{venda.DataOperacional:yyyy-MM-dd}_{venda.Numero:000}.pdf");
+        }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+    }
 
     [HttpPost]
     public IActionResult Abrir([FromBody] AbrirVendaRequest req)

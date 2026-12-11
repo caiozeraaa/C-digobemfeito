@@ -222,7 +222,13 @@ function AtendimentoPage() {
           aoPagar={async (forma, valorRecebido) => {
             const v = await vendaService.pagar(venda.id, forma, valorRecebido)
             setModal(null)
-            aplicar(v, `${v.numeroFormatado} pago: ${formatarMoeda(v.total)}${v.troco ? ` · Troco ${formatarMoeda(v.troco)}` : ''}`)
+            aplicar(v)
+            // O aviso de pagamento traz o botão do comprovante em PDF
+            mostrarToast(`${v.numeroFormatado} pago: ${formatarMoeda(v.total)}${v.troco ? ` · Troco ${formatarMoeda(v.troco)}` : ''}`, 'sucesso', {
+              rotulo: 'Comprovante (PDF)',
+              executar: () => vendaService.comprovante(v.id)
+                .catch((e) => mostrarToast(mensagemDeErro(e, 'Não foi possível gerar o comprovante.'), 'erro')),
+            })
           }}
         />
       )}

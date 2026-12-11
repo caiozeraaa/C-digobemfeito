@@ -74,6 +74,7 @@ Os passos 1 a 7 foram executados de ponta a ponta no navegador em 09/12/2026, co
 | Clicar 2 vezes em **Refrigerante lata** | Total **R$ 37,00** (20 + 5 + 12) |
 | Clicar em **Balcão ✎** → escolher o cliente que você cadastrou | O nome dele aparece no lugar de Balcão |
 | **Enter** (Receber) → **1** (Dinheiro) → digitar `50` → **Enter** | Aviso "pago: R$ 37,00 · Troco **R$ 13,00**" |
+| No aviso, clicar em **Comprovante (PDF)** e abrir o arquivo | Cabeçalho Sabor e Brasa, os itens com a proteína extra abaixo da refeição, recebido R$ 50,00 e troco R$ 13,00 |
 | Olhar a **janela A** (Painel), sem clicar em nada | Aviso "ao vivo" e o faturamento muda sozinho |
 | Abrir o e-mail (ou o console da API) | Comprovante da venda, com os itens e o troco |
 
@@ -100,9 +101,13 @@ Mostrar na janela A:
 
 > **Dizer:** "Todos os números vêm prontos da API: o repository busca as vendas do período no MySQL e o service soma e agrupa. O front só desenha (com Recharts)."
 
-### Passo 6: CSV no Excel (1 min), extra
+### Passo 6: Exportações: CSV e PDF (2 min), extras
 
-Janela A → **Vendas** → **⬇ Exportar CSV** → abrir o arquivo no Excel: acentos certos, valores com vírgula, uma coluna por campo. O arquivo leva o que está filtrado na tela (o padrão é hoje). Para um arquivo maior, mude o período antes de exportar.
+Janela A → **Vendas** → **⬇ Exportar ▾** → **CSV** → abrir o arquivo no Excel: acentos certos, valores com vírgula, uma coluna por campo. O arquivo leva o que está filtrado na tela (o padrão é hoje). Para um arquivo maior, mude o período antes de exportar.
+
+Ainda em **Vendas**: período **Últimos 7 dias** → **⬇ Exportar ▾** → **PDF (resumo do período)** → abrir o PDF e comparar o faturamento com o **Painel** de 7 dias: os números são os mesmos. Depois clicar numa venda **Estornada** → **Comprovante (PDF)**: o selo vermelho "ESTORNADA" mostra a data, o motivo e quem autorizou.
+
+> **Dizer (PDF):** "O PDF é gerado na API com a QuestPDF, a partir das mesmas consultas do Painel, por isso os totais batem. O navegador baixa pelo axios, que leva o token, e o Caixa que tentar a URL do resumo recebe 403."
 
 > **Dizer:** "O arquivo sai com ponto e vírgula, vírgula decimal e o marcador UTF-8 que o Excel brasileiro espera. Um nome que começa com `=` é neutralizado, para não virar fórmula."
 
@@ -155,6 +160,7 @@ Trechos curtos e fáceis de explicar (detalhes em `docs/guia-de-estudo.md`, seç
 - [ ] Conferência da regra 3: R$ 37,00, troco R$ 13,00 (passo 3)
 - [ ] Abertura, sangria e fechamento cego do caixa (passo 7)
 - [ ] CSV abre certinho no Excel (passo 6)
+- [ ] Resumo em PDF bate com o Painel e o comprovante da venda estornada mostra o selo (passos 3 e 6)
 - [ ] SignalR com duas janelas (passo 3, janela A)
 - [ ] E-mail e 2FA testados **na rede da sala** dias antes; modo "Log" pronto como reserva
 - [x] Token não expira durante a apresentação (8 horas em Development)

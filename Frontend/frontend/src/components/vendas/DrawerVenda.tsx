@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import ItensDaConta from '../atendimento/ItensDaConta'
+import BotaoComprovante from '../comum/BotaoComprovante'
 import { formatarData, formatarHora, formatarMoeda } from '../../utils/formatadores'
 import { rotuloForma, type Venda } from '../../types/Venda'
 
@@ -67,12 +68,14 @@ function DrawerVenda({ venda: v, aoFechar, aoEstornar }: Props) {
           )}
         </div>
 
-        {/* Caixa e Administrador podem pedir o estorno; a API exige a senha do Administrador */}
-        {v.status === 'Paga' && (
-          <footer className="drawer-rodape">
+        <footer className="drawer-rodape">
+          {/* Comprovante em PDF: estornada, cancelada ou não paga sai com um selo avisando */}
+          <BotaoComprovante vendaId={v.id} bloco />
+          {/* Caixa e Administrador podem pedir o estorno; a API exige a senha do Administrador */}
+          {v.status === 'Paga' && (
             <button type="button" className="btn btn-outlinePerigo btn-bloco" onClick={aoEstornar}>Estornar venda</button>
-          </footer>
-        )}
+          )}
+        </footer>
       </aside>
     </div>
   )

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import CabecalhoPagina from '../components/comum/CabecalhoPagina'
+import MenuExportar, { type OpcaoExportar } from '../components/comum/MenuExportar'
+import { useAuth } from '../context/AuthContext'
 import { Carregando, ErroEstado, Vazio } from '../components/comum/Estados'
 import DrawerVenda from '../components/vendas/DrawerVenda'
 import ModalMotivo from '../components/atendimento/ModalMotivo'
@@ -28,7 +30,6 @@ function VendasPage() {
   const [selecionada, setSelecionada] = useState<Venda | null>(null)
   const [estornando, setEstornando] = useState(false)
   const [devolverEstoque, setDevolverEstoque] = useState(false)
-  const [exportando, setExportando] = useState(false)
 
   // Filtros → período em datas no formato da API (o mesmo filtro serve para a lista e para o CSV)
   const filtro = useMemo<FiltroVendas>(() => ({
@@ -49,16 +50,12 @@ function VendasPage() {
     return () => { ativo = false; clearTimeout(espera) }
   }, [filtro, recarregar])
 
-  async function exportar() {
-    setExportando(true)
-    try {
-      await vendaService.exportar(filtro)
-    } catch (e) {
-      mostrarToast(mensagemDeErro(e, 'Não foi possível exportar.'), 'erro')
-    } finally {
-      setExportando(false)
-    }
-  }
+  // Formatos de exportação com os mesmos filtros da tela. O resumo em PDF é só do Administrador.
+  const { isAdmin } = useAuth()
+  const opcoesExportar: OpcaoExportar[] = [
+    { rotulo: 'CSV', baixar: () => vendaService.exportar(filtro) },
+    ...(isAdmin ? [{ rotulo: 'PDF (resumo do período)', baixar: () => vendaService.resumoPdf(filtro) }] : []),
+  ]
 
   async function abrirDetalhe(id: number) {
     try {
@@ -105,10 +102,7 @@ function VendasPage() {
     <div className="tela">
       <CabecalhoPagina titulo="Vendas" subtitulo="Histórico de atendimentos"
         acoes={
-          <button type="button" className="btn btn-contorno" onClick={exportar} disabled={exportando || vendas?.length === 0}
-            title="Baixa as vendas filtradas em CSV (abre no Excel)">
-            {exportando ? 'Exportando…' : '⬇ Exportar CSV'}
-          </button>
+          <MenuExportar opcoes={opcoesExportar} desabilitado={vendas?.length === 0} />
         } />
 
       <div className="filtros cartao">
