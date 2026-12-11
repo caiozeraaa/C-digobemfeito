@@ -89,11 +89,14 @@ Para enviar de verdade pelo Gmail:
   "Usuario": "conta.do.projeto@gmail.com",
   "Senha": "a senha de app, sem espaços",
   "Remetente": "conta.do.projeto@gmail.com",
-  "EmailAdministrador": "quem recebe os alertas"
+  "EmailAdministrador": "o seu e-mail (recebe os alertas)"
 }
 ```
 
-4. Reinicie a API. O console mostra `E-mail: modo Smtp (smtp.gmail.com:587)`.
+4. Preencha também `Autenticacao:EnviarCodigoPara` com o seu e-mail (veja "Código de acesso do Administrador" abaixo).
+5. Reinicie a API. O console mostra `E-mail: modo Smtp (smtp.gmail.com:587)`.
+
+> **Atenção:** no modo Smtp, `Email:EmailAdministrador` e `Autenticacao:EnviarCodigoPara` precisam ter o **seu** e-mail. Os usuários do seed usam o domínio `churrascaria.com`, que **existe e é de outra pessoa** (só as caixas `admin@` e `caixa@` são inventadas). Com um desses campos vazio ou com um endereço `@churrascaria.com`, o código do 2FA ou os alertas são enviados para esse domínio de terceiros.
 
 Os clientes de exemplo usam e-mails `@example.com`, que não entregam para ninguém. Para ver um comprovante chegando, cadastre um cliente com o seu e-mail e faça uma venda para ele.
 
@@ -102,7 +105,7 @@ Os clientes de exemplo usam e-mails `@example.com`, que não entregam para ningu
 O login do **Administrador** pede, depois da senha, um **código de 6 dígitos enviado por e-mail** (vale 10 minutos, no máximo 5 tentativas, uso único). O Caixa entra direto.
 
 - **No modo Log**, o código aparece no console da API: procure por `Seu código de acesso ao Sabor e Brasa é:`.
-- **No modo Smtp**, o código vai para o e-mail do usuário. Como `admin@churrascaria.com` não existe de verdade, mande o código para a sua caixa de entrada:
+- **No modo Smtp**, o código vai para o e-mail do usuário, `admin@churrascaria.com`. Essa caixa é inventada, mas o domínio `churrascaria.com` existe e é de outra pessoa. Por isso, **sempre** mande o código para a sua caixa de entrada:
 
 ```json
 "Autenticacao": {

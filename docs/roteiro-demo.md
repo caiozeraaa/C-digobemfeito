@@ -11,7 +11,7 @@ Os passos 1 a 7 foram executados de ponta a ponta no navegador em 09/12/2026, co
 
 - [ ] `git pull` na pasta do projeto e conferir que o `git status` está limpo.
 - [ ] **Testar o e-mail na rede da sala** (ou num celular roteando internet), se for usar o Gmail:
-  - no `Minhapi/appsettings.Development.json`, deixar `Email:Modo = "Smtp"`, a senha de app em `Email:Senha` e o seu e-mail em `Autenticacao:EnviarCodigoPara` e em `Email:EmailAdministrador`;
+  - no `Minhapi/appsettings.Development.json`, deixar `Email:Modo = "Smtp"`, a senha de app em `Email:Senha` e o seu e-mail em `Autenticacao:EnviarCodigoPara` e em `Email:EmailAdministrador`. Os dois são obrigatórios: sem eles, o código e os alertas vão para o domínio `churrascaria.com`, que existe e é de outra pessoa;
   - fazer um login de Administrador e conferir que o código chegou.
 - [ ] Ensaiar o roteiro inteiro uma vez, cronometrando.
 - [ ] Gerar um dump do banco depois do ensaio, como reserva extra (comando no README, seção "Banco de demonstração").

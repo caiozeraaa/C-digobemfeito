@@ -495,7 +495,7 @@ FilaDeEmails (BackgroundService, roda em segundo plano)
 | `Host`, `Porta`, `UsarStartTls` | `smtp.gmail.com`, `587`, `true` | `appsettings.json` |
 | `Usuario`, `Remetente` | a conta do Gmail do projeto | `appsettings.Development.json` |
 | `Senha` | senha de app do Gmail (16 letras) | **só** `appsettings.Development.json` (fora do Git) |
-| `EmailAdministrador` | quem recebe os alertas | `appsettings.Development.json` |
+| `EmailAdministrador` | quem recebe os alertas: o seu e-mail, nunca um endereço `@churrascaria.com` (domínio de outra pessoa) | `appsettings.Development.json` |
 
 Trocar o Gmail por outro provedor (Brevo, por exemplo) é só mudar esses valores. O passo a passo do Gmail está no README.
 
@@ -705,7 +705,7 @@ LoginPage troca para "Confirmação em 2 etapas"
 | Só o último código vale | `Criar` vence os códigos abertos do mesmo usuário |
 | Caixa sem 2FA | `Login` só cria o desafio se o perfil é Administrador |
 | Desligar na demo | `Autenticacao:DoisFatoresAdministrador = false` |
-| Código para outra caixa de entrada | `Autenticacao:EnviarCodigoPara` (o e-mail do seed não existe) |
+| Código para outra caixa de entrada | `Autenticacao:EnviarCodigoPara`: obrigatório no modo Smtp. A caixa `admin@churrascaria.com` é inventada, mas o domínio existe e é de outra pessoa |
 
 A verificação responde **400, e não 401**. O front faz logout automático em qualquer 401, e aqui o erro é só uma mensagem na tela de login (o interceptor também ignora as rotas `/auth/`).
 
