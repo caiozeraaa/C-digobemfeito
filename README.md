@@ -10,7 +10,7 @@ Trabalho final do curso de Desenvolvimento Full-Stack (SENAI).
 - painel do dono: faturamento, ticket médio, formas de pagamento, estoque baixo, perdas do dia e situação do caixa;
 - caixa com abertura, sangria, suprimento e fechamento cego; estoque de bebidas com histórico; configurações.
 
-**Extras:** comprovante da venda e resumo do período em PDF (QuestPDF), exportação de vendas e perdas em CSV para o Excel, painel em tempo real com SignalR, e-mail na venda (comprovante para o cliente e alertas para o dono) e confirmação do login do Administrador por código enviado por e-mail (2FA).
+**Extras:** comprovante da venda e resumo do período em PDF (QuestPDF), exportação de vendas, clientes e produtos em Excel (.xlsx, com ClosedXML) e CSV, exportação das perdas em CSV, painel em tempo real com SignalR, e-mail na venda (comprovante para o cliente e alertas para o dono) e confirmação do login do Administrador por código enviado por e-mail (2FA).
 
 ## Tecnologias
 

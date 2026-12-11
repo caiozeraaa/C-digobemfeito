@@ -1,4 +1,5 @@
 import api from './api'
+import { baixarArquivo } from './arquivoService'
 import type { Cliente, ClienteRequest } from '../types/Cliente'
 
 export const clienteService = {
@@ -7,6 +8,10 @@ export const clienteService = {
     const { data } = await api.get<Cliente[]>('/clientes', { params: { busca: busca || undefined, apenasAtivos } })
     return data
   },
+
+  // Excel ou CSV com a mesma busca da tela
+  exportar: (busca: string, formato: 'csv' | 'xlsx'): Promise<void> =>
+    baixarArquivo('/clientes/exportar', { busca: busca || undefined, formato }, `clientes.${formato}`),
 
   criar: async (c: ClienteRequest): Promise<Cliente> => {
     const { data } = await api.post<Cliente>('/clientes', c)

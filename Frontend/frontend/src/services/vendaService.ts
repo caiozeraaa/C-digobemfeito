@@ -11,8 +11,9 @@ export const vendaService = {
   },
 
   // Mesmos filtros da tela, mas sem o limite de 300 linhas: baixa um .csv para o Excel
-  exportar: (filtro: FiltroVendas): Promise<void> =>
-    baixarArquivo('/vendas/exportar', filtro, `vendas_${filtro.de}_a_${filtro.ate}.csv`),
+  // formato 'csv' (padrão) ou 'xlsx' (Excel), com os mesmos filtros da tela
+  exportar: (filtro: FiltroVendas, formato: 'csv' | 'xlsx' = 'csv'): Promise<void> =>
+    baixarArquivo('/vendas/exportar', { ...filtro, formato }, `vendas_${filtro.de}_a_${filtro.ate}.${formato}`),
 
   // Resumo do período em PDF (só Administrador; o Caixa recebe 403)
   resumoPdf: (filtro: FiltroVendas): Promise<void> =>

@@ -10,8 +10,13 @@ using Minhaapi.Services;
 public class ProdutoController : ControllerBase
 {
     private readonly IProdutoService _service;
+    private readonly IExportacaoService _exportacao;
 
-    public ProdutoController(IProdutoService service) => _service = service;
+    public ProdutoController(IProdutoService service, IExportacaoService exportacao)
+    {
+        _service = service;
+        _exportacao = exportacao;
+    }
 
     // GET /api/produtos?categoria=Bebida&apenasAtivos=true
     // Id do usuário logado (do token): quem cadastrou fica no histórico de estoque
@@ -20,6 +25,19 @@ public class ProdutoController : ControllerBase
     [HttpGet]
     public IActionResult Listar([FromQuery] string? categoria, [FromQuery] bool apenasAtivos = false)
         => Ok(_service.Listar(categoria, apenasAtivos));
+
+    // GET /api/produtos/exportar?categoria=&apenasAtivos=&formato=csv|xlsx  (com o estoque; só Administrador)
+    [Authorize(Roles = Perfis.Administrador)]
+    [HttpGet("exportar")]
+    public IActionResult Exportar([FromQuery] string? categoria, [FromQuery] bool apenasAtivos, [FromQuery] string? formato)
+    {
+        try
+        {
+            var arquivo = _exportacao.Produtos(categoria, apenasAtivos, formato);
+            return File(arquivo.Conteudo, arquivo.TipoConteudo, arquivo.NomeArquivo);
+        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+    }
 
     [HttpGet("{id}")]
     public IActionResult GetById(int id)

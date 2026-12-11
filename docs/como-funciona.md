@@ -791,3 +791,51 @@ VendasPage: "Exportar" → PDF (resumo do período)
 1. **"Por que gerar o PDF no backend, e não no navegador?"** Porque os valores saem do mesmo lugar que calcula o dinheiro, e o resumo usa as mesmas consultas do Painel, então os totais sempre batem. O arquivo também fica igual em qualquer navegador, e o resumo não depende das 300 linhas que a tela carregou.
 2. **"Como o download funciona se a rota exige login?"** Um link comum (`<a href>`) não manda o cabeçalho `Authorization`. O `baixarArquivo` busca o arquivo pelo axios (que coloca o token) com `responseType: 'blob'`, cria um endereço temporário com `URL.createObjectURL` e clica num link invisível. O nome do arquivo vem do cabeçalho `Content-Disposition`, que o CORS libera com `WithExposedHeaders`.
 3. **"O Caixa consegue baixar o resumo chamando a URL direto?"** Não. A rota tem `[Authorize(Roles = "Administrador")]` e responde 403. Esconder a opção na tela é só conforto; quem protege é a API. Já o comprovante é liberado para os dois perfis, porque o Caixa precisa entregá-lo ao cliente.
+
+## Excel (.xlsx) e CSV de vendas, clientes e produtos (extra)
+
+Botão **"⬇ Exportar ▾"** com **Excel (.xlsx)** e **CSV** em três telas:
+- **Vendas** (Caixa e Administrador): os **mesmos filtros da tela**. O Administrador ainda vê o PDF do resumo.
+- **Clientes** (Caixa e Administrador): a mesma busca da tela.
+- **Produtos** (só Administrador): todos os produtos, com preço, estoque e estoque mínimo.
+
+O Excel é gerado com o **ClosedXML 0.105.1** (licença MIT; as dependências são MIT e a SixLabors.Fonts 1.0.0 é Apache-2.0; roda no .NET 8 pelo .NET Standard 2.0/2.1). O CSV continua com o `GeradorCsv` que já existia: não usamos o CsvHelper porque o gerador próprio tem poucas linhas, já estava testado e é mais fácil de explicar.
+
+### Caminho da requisição
+
+```
+MenuExportar → "Excel (.xlsx)"
+  → vendaService.exportar(filtro, 'xlsx') → baixarArquivo()      a mesma função de download do CSV e do PDF
+  → GET /api/vendas/exportar?de=&ate=&status=&forma=&busca=&formato=xlsx
+  → ExportacaoService.Vendas(filtro, formato)                    formato vazio ou "csv": o CSV de antes
+  → ExcelService.Vendas(vendas, de, ate)
+  ← File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "vendas_2026-12-03_a_2026-12-09.xlsx")
+```
+
+Clientes e produtos seguem o mesmo caminho por `GET /api/clientes/exportar?formato=` e `GET /api/produtos/exportar?formato=`. Os arquivos levam a data no nome: `clientes_2026-12-11.xlsx`, `produtos_2026-12-11.csv`. Um formato desconhecido dá 400.
+
+### Formatação da planilha
+
+| Detalhe | Como |
+|---|---|
+| Cabeçalho em negrito na cor da marca | Fundo `#C2410C`, letra branca |
+| Cabeçalho sempre visível | `SheetView.FreezeRows(1)` (linha congelada) |
+| Filtro automático | `SetAutoFilter()` no cabeçalho e nas linhas de dados |
+| Largura das colunas | `AdjustToContents()` com folga para a setinha do filtro e limite de 45 |
+| Valores como **número** | A célula recebe o `decimal`, com o formato `"R$" #,##0.00`: o Excel em português mostra `R$ 1.234,56` e deixa somar |
+| Datas como **data** | A célula recebe o `DateTime`, com o formato `dd/mm/aaaa` (e `dd/mm/aaaa hh:mm` nos horários) |
+| Linha de totais | Fórmula `SUM(...)`, que o Excel em português mostra como **SOMA**. O arquivo já sai com o resultado calculado (`EvaluateFormulasBeforeSaving`) |
+| Aba **Resumo** (vendas) | Vendas pagas e faturamento por forma de pagamento, total, ticket médio (fórmula) e as canceladas e estornadas à parte |
+| Texto do usuário | Vai sempre como texto: um nome começando com `=` não vira fórmula, e telefone, CPF e CEP não perdem o zero da frente |
+
+Na aba **Vendas**, a linha de totais se chama **"Soma das linhas"**, porque soma tudo o que foi filtrado (inclusive canceladas). O **faturamento** (só vendas pagas, a regra do Painel) fica na aba **Resumo**.
+
+### Testado
+
+- **Pela API:** no período de 03/12 a 09/12, a aba Resumo dá 248 vendas pagas e R$ 9.879,00, igual ao Painel de 7 dias e ao PDF do resumo no mesmo período. Lido com o `openpyxl`: duas abas; cabeçalho em negrito com fundo `C2410C`; linha 1 congelada; filtro em `A1:M273`; Data e horários como data; Ficha e Itens como número inteiro; Total como número com o formato de real; a linha de totais com `SUM` e o resultado já salvo. Clientes (6) e produtos (8, com o total do estoque) saem em xlsx e csv; os CSVs têm BOM e `;`. O Caixa recebe 403 nos produtos; formato inválido dá 400; o CSV de vendas e o das perdas continuam iguais.
+- **No navegador (Chromium, automatizado):** o Administrador baixa Excel e CSV em Vendas, Clientes e Produtos; o Caixa baixa os clientes e vê Excel e CSV em Vendas, sem o PDF. Nenhum erro no console.
+
+### Perguntas prováveis do professor
+
+1. **"Por que o valor vai como número na célula, e não como o texto 'R$ 37,00'?"** Porque texto o Excel não soma, não ordena do jeito certo e não usa em gráfico. A célula guarda `37` e o formato `"R$" #,##0.00` só muda a exibição. Com isso a SOMA, o filtro e a ordenação funcionam, e cada computador mostra o valor no formato da sua região.
+2. **"Se já existia o CSV, por que o Excel?"** O CSV é só texto: o Excel adivinha os tipos e não guarda formatação nem fórmulas. O .xlsx sai pronto para o dono usar, com cabeçalho congelado, filtro, valores em reais, total com SOMA e a aba Resumo. O CSV continua lá para quem quer importar os dados em outro sistema.

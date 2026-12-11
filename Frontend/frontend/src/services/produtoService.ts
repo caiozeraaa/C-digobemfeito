@@ -1,4 +1,5 @@
 import api from './api'
+import { baixarArquivo } from './arquivoService'
 import type { Categoria, Produto, ProdutoRequest } from '../types/Produto'
 
 export const produtoService = {
@@ -7,6 +8,10 @@ export const produtoService = {
     const { data } = await api.get<Produto[]>('/produtos', { params: filtro })
     return data
   },
+
+  // Excel ou CSV de todos os produtos, com o estoque (só Administrador)
+  exportar: (formato: 'csv' | 'xlsx'): Promise<void> =>
+    baixarArquivo('/produtos/exportar', { formato }, `produtos.${formato}`),
 
   criar: async (p: ProdutoRequest): Promise<Produto> => {
     const { data } = await api.post<Produto>('/produtos', p)

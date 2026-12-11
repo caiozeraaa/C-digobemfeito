@@ -9,13 +9,30 @@ using Minhaapi.Services;
 public class ClienteController : ControllerBase
 {
     private readonly IClienteService _service;
+    private readonly IExportacaoService _exportacao;
 
-    public ClienteController(IClienteService service) => _service = service;
+    public ClienteController(IClienteService service, IExportacaoService exportacao)
+    {
+        _service = service;
+        _exportacao = exportacao;
+    }
 
     // GET /api/clientes?busca=ana&apenasAtivos=true
     [HttpGet]
     public IActionResult Listar([FromQuery] string? busca, [FromQuery] bool apenasAtivos = false)
         => Ok(_service.Listar(busca, apenasAtivos));
+
+    // GET /api/clientes/exportar?busca=&apenasAtivos=&formato=csv|xlsx  (os mesmos filtros da tela)
+    [HttpGet("exportar")]
+    public IActionResult Exportar([FromQuery] string? busca, [FromQuery] bool apenasAtivos, [FromQuery] string? formato)
+    {
+        try
+        {
+            var arquivo = _exportacao.Clientes(busca, apenasAtivos, formato);
+            return File(arquivo.Conteudo, arquivo.TipoConteudo, arquivo.NomeArquivo);
+        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+    }
 
     [HttpGet("{id}")]
     public IActionResult GetById(int id)

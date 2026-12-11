@@ -6,12 +6,20 @@ using Minhaapi.Repositories;
 namespace Minhaapi.Services;
 
 // Arquivo pronto para download: o controller só devolve isto com File(...)
-public record ArquivoCsv(byte[] Conteudo, string NomeArquivo);
+public record ArquivoExportado(byte[] Conteudo, string NomeArquivo, string TipoConteudo = TiposArquivo.Csv);
+
+public static class TiposArquivo
+{
+    public const string Csv = "text/csv; charset=utf-8";
+    public const string Xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+}
 
 public interface IExportacaoService
 {
-    ArquivoCsv Vendas(FiltroVendas filtro);
-    ArquivoCsv Perdas(string? periodo);
+    ArquivoExportado Vendas(FiltroVendas filtro, string? formato = null);
+    ArquivoExportado Perdas(string? periodo);
+    ArquivoExportado Clientes(string? busca, bool apenasAtivos, string? formato);
+    ArquivoExportado Produtos(string? categoria, bool apenasAtivos, string? formato);
 }
 
 // Exportação em CSV no formato que o Excel em português abre direto (seção Fase 6):
@@ -21,17 +29,38 @@ public class ExportacaoService : IExportacaoService
 {
     private readonly IVendaService _vendas;
     private readonly IPainelService _painel;
+    private readonly IClienteService _clientes;
+    private readonly IProdutoService _produtos;
+    private readonly IExcelService _excel;
 
-    public ExportacaoService(IVendaService vendas, IPainelService painel)
+    public ExportacaoService(IVendaService vendas, IPainelService painel, IClienteService clientes,
+        IProdutoService produtos, IExcelService excel)
     {
         _vendas = vendas;
         _painel = painel;
+        _clientes = clientes;
+        _produtos = produtos;
+        _excel = excel;
     }
 
-    public ArquivoCsv Vendas(FiltroVendas filtro)
+    // ?formato=csv (padrão, como antes) ou ?formato=xlsx (Excel)
+    private static bool EhExcel(string? formato) => formato?.Trim().ToLowerInvariant() switch
     {
+        null or "" or "csv" => false,
+        "xlsx" or "excel" => true,
+        _ => throw new ArgumentException("Formato inválido. Use csv ou xlsx."),
+    };
+
+    public ArquivoExportado Vendas(FiltroVendas filtro, string? formato = null)
+    {
+        var excel = EhExcel(formato);
         filtro.Limite = null; // a tela mostra até 300; o arquivo leva o período inteiro
         var vendas = _vendas.Listar(filtro).OrderBy(v => v.AbertaEm).ToList();
+        var nome = $"vendas_{filtro.De:yyyy-MM-dd}_a_{filtro.Ate:yyyy-MM-dd}";
+
+        // Listar já preencheu De/Ate quando vieram vazios (padrão: hoje)
+        if (excel)
+            return new ArquivoExportado(_excel.Vendas(vendas, filtro.De!.Value, filtro.Ate!.Value), nome + ".xlsx", TiposArquivo.Xlsx);
 
         var csv = new GeradorCsv();
         csv.Linha("Data", "Número", "Ficha", "Cliente", "Status", "Aberta às", "Paga às", "Forma de pagamento",
@@ -52,10 +81,41 @@ public class ExportacaoService : IExportacaoService
                 GeradorCsv.Dinheiro(v.Troco),
                 v.Operador);
 
-        return new ArquivoCsv(csv.ParaBytes(), $"vendas_{filtro.De:yyyy-MM-dd}_a_{filtro.Ate:yyyy-MM-dd}.csv");
+        return new ArquivoExportado(csv.ParaBytes(), nome + ".csv");
     }
 
-    public ArquivoCsv Perdas(string? periodo)
+    public ArquivoExportado Clientes(string? busca, bool apenasAtivos, string? formato)
+    {
+        var excel = EhExcel(formato);
+        var clientes = _clientes.Listar(busca, apenasAtivos).OrderBy(c => c.Nome).ToList();
+        var nome = $"clientes_{DateTime.Now:yyyy-MM-dd}";
+        if (excel) return new ArquivoExportado(_excel.Clientes(clientes), nome + ".xlsx", TiposArquivo.Xlsx);
+
+        var csv = new GeradorCsv();
+        csv.Linha("Nome", "Telefone", "E-mail", "CPF", "CEP", "Endereço", "Bairro", "Cidade", "Situação");
+        foreach (var c in clientes)
+            csv.Linha(c.Nome, c.Telefone, c.Email, c.Cpf, c.Cep,
+                string.Join(", ", new[] { c.Logradouro, c.Numero }.Where(p => !string.IsNullOrWhiteSpace(p))),
+                c.Bairro, c.Cidade, c.Ativo ? "Ativo" : "Inativo");
+        return new ArquivoExportado(csv.ParaBytes(), nome + ".csv");
+    }
+
+    public ArquivoExportado Produtos(string? categoria, bool apenasAtivos, string? formato)
+    {
+        var excel = EhExcel(formato);
+        var produtos = _produtos.Listar(categoria, apenasAtivos).OrderBy(p => p.Categoria).ThenBy(p => p.Nome).ToList();
+        var nome = $"produtos_{DateTime.Now:yyyy-MM-dd}";
+        if (excel) return new ArquivoExportado(_excel.Produtos(produtos), nome + ".xlsx", TiposArquivo.Xlsx);
+
+        var csv = new GeradorCsv();
+        csv.Linha("Nome", "Categoria", "Preço (R$)", "Proteínas incluídas", "Estoque", "Estoque mínimo", "Situação");
+        foreach (var p in produtos)
+            csv.Linha(p.Nome, p.Categoria, GeradorCsv.Dinheiro(p.Preco), p.ProteinasIncluidas?.ToString(),
+                p.Estoque?.ToString(), p.EstoqueMinimo?.ToString(), p.Ativo ? "Ativo" : "Inativo");
+        return new ArquivoExportado(csv.ParaBytes(), nome + ".csv");
+    }
+
+    public ArquivoExportado Perdas(string? periodo)
     {
         var (de, ate) = _painel.Intervalo(periodo);
         var perdas = _painel.Perdas(de, ate);
@@ -74,7 +134,7 @@ public class ExportacaoService : IExportacaoService
                 o.AutorizadoPor,
                 GeradorCsv.Dinheiro(o.Valor));
 
-        return new ArquivoCsv(csv.ParaBytes(), $"perdas_{de:yyyy-MM-dd}_a_{ate:yyyy-MM-dd}.csv");
+        return new ArquivoExportado(csv.ParaBytes(), $"perdas_{de:yyyy-MM-dd}_a_{ate:yyyy-MM-dd}.csv");
     }
 }
 

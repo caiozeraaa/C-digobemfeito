@@ -53,7 +53,8 @@ function VendasPage() {
   // Formatos de exportação com os mesmos filtros da tela. O resumo em PDF é só do Administrador.
   const { isAdmin } = useAuth()
   const opcoesExportar: OpcaoExportar[] = [
-    { rotulo: 'CSV', baixar: () => vendaService.exportar(filtro) },
+    { rotulo: 'Excel (.xlsx)', baixar: () => vendaService.exportar(filtro, 'xlsx') },
+    { rotulo: 'CSV', baixar: () => vendaService.exportar(filtro, 'csv') },
     ...(isAdmin ? [{ rotulo: 'PDF (resumo do período)', baixar: () => vendaService.resumoPdf(filtro) }] : []),
   ]
 

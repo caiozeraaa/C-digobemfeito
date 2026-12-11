@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import CabecalhoPagina from '../components/comum/CabecalhoPagina'
+import MenuExportar from '../components/comum/MenuExportar'
 import { Carregando, ErroEstado, Vazio } from '../components/comum/Estados'
 import ModalConfirmar from '../components/comum/ModalConfirmar'
 import ModalCliente from '../components/clientes/ModalCliente'
@@ -85,7 +86,13 @@ function ClientesPage() {
       <CabecalhoPagina
         titulo="Clientes"
         subtitulo="Cadastro opcional dos atendimentos. Desative em vez de excluir."
-        acoes={<button type="button" className="btn btn-primario" onClick={() => setModal({ tipo: 'form', cliente: null })}>＋ Novo cliente</button>}
+        acoes={<>
+          <MenuExportar desabilitado={clientes?.length === 0} opcoes={[
+            { rotulo: 'Excel (.xlsx)', baixar: () => clienteService.exportar(busca.trim(), 'xlsx') },
+            { rotulo: 'CSV', baixar: () => clienteService.exportar(busca.trim(), 'csv') },
+          ]} />
+          <button type="button" className="btn btn-primario" onClick={() => setModal({ tipo: 'form', cliente: null })}>＋ Novo cliente</button>
+        </>}
       />
 
       <div className="filtros cartao">

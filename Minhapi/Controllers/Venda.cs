@@ -46,14 +46,18 @@ public class VendaController : ControllerBase
             De = de, Ate = ate, Status = status, FormaPagamento = forma, Busca = busca, ApenasAbertas = apenasAbertas,
         }));
 
-    // GET /api/vendas/exportar?de=...&ate=...&status=...&forma=...&busca=...  (mesmos filtros da tela)
-    // Devolve um arquivo .csv para o Excel. Caixa e Administrador: são os mesmos dados que já veem na tela de Vendas.
+    // GET /api/vendas/exportar?de=...&ate=...&status=...&forma=...&busca=...&formato=csv|xlsx  (mesmos filtros da tela)
+    // Devolve um .csv (padrão) ou um .xlsx. Caixa e Administrador: são os mesmos dados que já veem na tela de Vendas.
     [HttpGet("exportar")]
     public IActionResult Exportar([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, [FromQuery] string? status,
-        [FromQuery] string? forma, [FromQuery] string? busca)
+        [FromQuery] string? forma, [FromQuery] string? busca, [FromQuery] string? formato)
     {
-        var arquivo = _exportacao.Vendas(new FiltroVendas { De = de, Ate = ate, Status = status, FormaPagamento = forma, Busca = busca });
-        return File(arquivo.Conteudo, "text/csv; charset=utf-8", arquivo.NomeArquivo);
+        try
+        {
+            var arquivo = _exportacao.Vendas(new FiltroVendas { De = de, Ate = ate, Status = status, FormaPagamento = forma, Busca = busca }, formato);
+            return File(arquivo.Conteudo, arquivo.TipoConteudo, arquivo.NomeArquivo);
+        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
     [HttpGet("{id}")]

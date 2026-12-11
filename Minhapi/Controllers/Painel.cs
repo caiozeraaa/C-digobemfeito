@@ -27,6 +27,6 @@ public class PainelController : ControllerBase
     public IActionResult ExportarPerdas([FromQuery] string? periodo)
     {
         var arquivo = _exportacao.Perdas(periodo);
-        return File(arquivo.Conteudo, "text/csv; charset=utf-8", arquivo.NomeArquivo);
+        return File(arquivo.Conteudo, arquivo.TipoConteudo, arquivo.NomeArquivo);
     }
 }

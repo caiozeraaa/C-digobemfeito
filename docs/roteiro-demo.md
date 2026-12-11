@@ -101,11 +101,15 @@ Mostrar na janela A:
 
 > **Dizer:** "Todos os números vêm prontos da API: o repository busca as vendas do período no MySQL e o service soma e agrupa. O front só desenha (com Recharts)."
 
-### Passo 6: Exportações: CSV e PDF (2 min), extras
+### Passo 6: Exportações: CSV, Excel e PDF (3 min), extras
 
 Janela A → **Vendas** → **⬇ Exportar ▾** → **CSV** → abrir o arquivo no Excel: acentos certos, valores com vírgula, uma coluna por campo. O arquivo leva o que está filtrado na tela (o padrão é hoje). Para um arquivo maior, mude o período antes de exportar.
 
 Ainda em **Vendas**: período **Últimos 7 dias** → **⬇ Exportar ▾** → **PDF (resumo do período)** → abrir o PDF e comparar o faturamento com o **Painel** de 7 dias: os números são os mesmos. Depois clicar numa venda **Estornada** → **Comprovante (PDF)**: o selo vermelho "ESTORNADA" mostra a data, o motivo e quem autorizou.
+
+Ainda em **Vendas**, com os mesmos 7 dias: **⬇ Exportar ▾** → **Excel (.xlsx)** → abrir no Excel. Mostrar o cabeçalho congelado (rolar para baixo), o filtro na coluna Status, um valor somado com a seleção (barra de status do Excel) e a aba **Resumo**: o faturamento é o mesmo do Painel e do PDF. Em **Produtos**, **Exportar** → **Excel** traz o estoque de cada bebida.
+
+> **Dizer (Excel):** "No Excel o valor vai como número de verdade, com o formato de real só na exibição. Por isso a SOMA funciona. A linha de totais é uma fórmula, e o arquivo é gerado na API com o ClosedXML, que tem licença MIT."
 
 > **Dizer (PDF):** "O PDF é gerado na API com a QuestPDF, a partir das mesmas consultas do Painel, por isso os totais batem. O navegador baixa pelo axios, que leva o token, e o Caixa que tentar a URL do resumo recebe 403."
 
@@ -160,6 +164,7 @@ Trechos curtos e fáceis de explicar (detalhes em `docs/guia-de-estudo.md`, seç
 - [ ] Conferência da regra 3: R$ 37,00, troco R$ 13,00 (passo 3)
 - [ ] Abertura, sangria e fechamento cego do caixa (passo 7)
 - [ ] CSV abre certinho no Excel (passo 6)
+- [ ] Excel de vendas abre com valores em número e a aba Resumo bate com o Painel (passo 6)
 - [ ] Resumo em PDF bate com o Painel e o comprovante da venda estornada mostra o selo (passos 3 e 6)
 - [ ] SignalR com duas janelas (passo 3, janela A)
 - [ ] E-mail e 2FA testados **na rede da sala** dias antes; modo "Log" pronto como reserva

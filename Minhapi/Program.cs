@@ -37,6 +37,7 @@ builder.Services.AddScoped<IExportacaoService, ExportacaoService>();
 builder.Services.AddScoped<INotificacaoService, NotificacaoService>();
 builder.Services.AddScoped<IRelatorioService, RelatorioService>();
 builder.Services.AddScoped<IPdfService, PdfService>();
+builder.Services.AddScoped<IExcelService, ExcelService>();
 
 // E-mail (seção "Email" do appsettings). Modo "Log" escreve no console; "Smtp" envia de verdade.
 var configEmail = builder.Configuration.GetSection("Email").Get<ConfiguracaoEmail>() ?? new ConfiguracaoEmail();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import CabecalhoPagina from '../components/comum/CabecalhoPagina'
+import MenuExportar from '../components/comum/MenuExportar'
 import { Carregando, ErroEstado, Vazio } from '../components/comum/Estados'
 import ModalConfirmar from '../components/comum/ModalConfirmar'
 import ModalProduto from '../components/produtos/ModalProduto'
@@ -107,7 +108,13 @@ function ProdutosPage() {
       <CabecalhoPagina
         titulo="Produtos"
         subtitulo="Refeições, proteínas e bebidas. Nada é excluído, apenas desativado."
-        acoes={<button type="button" className="btn btn-primario" onClick={() => setModal({ tipo: 'form', produto: null })}>＋ Novo produto</button>}
+        acoes={<>
+          <MenuExportar desabilitado={produtos?.length === 0} opcoes={[
+            { rotulo: 'Excel (.xlsx)', baixar: () => produtoService.exportar('xlsx') },
+            { rotulo: 'CSV', baixar: () => produtoService.exportar('csv') },
+          ]} />
+          <button type="button" className="btn btn-primario" onClick={() => setModal({ tipo: 'form', produto: null })}>＋ Novo produto</button>
+        </>}
       />
 
       <div className="abas" role="tablist">
