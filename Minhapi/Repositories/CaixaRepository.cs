@@ -27,13 +27,13 @@ public class CaixaRepository : ICaixaRepository
 
     public CaixaRepository(AppDbContext db) => _db = db;
 
-    // Só para ler (sem travar)
+    // so para ler (sem travar)
     public Caixa? Aberto()
         => _db.Caixas.AsNoTracking().FirstOrDefault(c => c.Status == StatusCaixa.Aberto);
 
-    // Usado DENTRO de uma transação por tudo que depende do caixa aberto (abrir atendimento,
-    // estorno, sangria, suprimento, fechamento). O FOR UPDATE faz essas ações acontecerem
-    // uma de cada vez: um atendimento não consegue "entrar" num caixa que está sendo fechado.
+    // usado dentro de uma transacao por tudo que depende do caixa aberto (abrir atendimento,
+    // estorno, sangria, suprimento, fechamento). o for update faz essas acoes acontecerem
+    // uma de cada vez: um atendimento nao consegue "entrar" num caixa que esta sendo fechado.
     public Caixa? TravarAberto()
     {
         _db.Database.ExecuteSqlRaw("SELECT id FROM caixas WHERE status = 'Aberto' FOR UPDATE");
@@ -59,7 +59,7 @@ public class CaixaRepository : ICaixaRepository
     public List<MovimentoCaixa> Movimentos(int caixaId)
         => _db.MovimentosCaixa.AsNoTracking().Where(m => m.CaixaId == caixaId).OrderBy(m => m.CriadoEm).ToList();
 
-    // Qualquer atendimento em andamento impede o fechamento (regra 30)
+    // qualquer atendimento em andamento impede o fechamento (regra 30)
     public int AtendimentosAbertos()
         => _db.Vendas.Count(v => v.Status == StatusVenda.Aberta || v.Status == StatusVenda.Apresentada);
 

@@ -4,7 +4,7 @@ using Minhaapi.models;
 
 namespace Minhaapi.Services;
 
-// O que vai para o navegador: o tipo do evento e uma frase pronta para o aviso na tela
+// o que vai para o navegador: o tipo do evento e uma frase pronta para o aviso na tela
 public record AvisoPainel(string Tipo, string Mensagem);
 
 public interface INotificacaoService
@@ -15,8 +15,8 @@ public interface INotificacaoService
     void EstoqueMinimo(Produto bebida);
 }
 
-// Avisa os painéis abertos (SignalR) de que os números mudaram.
-// É chamado DEPOIS do Commit: o painel só recarrega quando o dado já está gravado no banco.
+// avisa os paineis abertos (signalr) de que os numeros mudaram.
+// e chamado depois do commit: o painel so recarrega quando o dado ja esta gravado no banco.
 public class NotificacaoService : INotificacaoService
 {
     private readonly IHubContext<PainelHub> _hub;
@@ -42,8 +42,8 @@ public class NotificacaoService : INotificacaoService
 
     private void Enviar(string tipo, string mensagem)
     {
-        // Se o aviso falhar, a venda NÃO pode falhar junto (ela já foi gravada).
-        // Por isso o erro só vai para o log.
+        // se o aviso falhar, a venda nao pode falhar junto (ela ja foi gravada).
+        // por isso o erro so vai para o log.
         try
         {
             _hub.Clients.All.SendAsync("PainelAtualizado", new AvisoPainel(tipo, mensagem)).GetAwaiter().GetResult();

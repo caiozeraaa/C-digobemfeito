@@ -1,10 +1,10 @@
-// Guarda as fotos dos produtos em Minhapi/uploads/produtos (pasta fora do Git).
-// O navegador busca a foto pelo endereço /uploads/produtos/<arquivo> (ver Program.cs).
+// guarda as fotos dos produtos em minhapi/uploads/produtos (pasta fora do git).
+// o navegador busca a foto pelo endereco /uploads/produtos/<arquivo> (ver program.cs).
 public class FotoService : IFotoService
 {
     private readonly string _pasta;
     private static readonly string[] _extensoes = { ".jpg", ".jpeg", ".png", ".webp" };
-    private const long _tamanhoMax = 5 * 1024 * 1024; // 5 MB
+    private const long _tamanhoMax = 5 * 1024 * 1024; // 5 mb
 
     public FotoService(IWebHostEnvironment env)
     {
@@ -21,7 +21,7 @@ public class FotoService : IFotoService
         if (arquivo.Length > _tamanhoMax)
             throw new ArgumentException("Arquivo muito grande. O limite é 5 MB.");
 
-        // Nome aleatório (GUID): evita colisão e não usa o nome enviado pelo usuário no disco
+        // nome aleatorio (guid): evita colisao e nao usa o nome enviado pelo usuario no disco
         var nome = $"{Guid.NewGuid()}{ext}";
 
         using var stream = new FileStream(Path.Combine(_pasta, nome), FileMode.Create);
@@ -32,7 +32,7 @@ public class FotoService : IFotoService
     public void Deletar(string? nomeArquivo)
     {
         if (string.IsNullOrWhiteSpace(nomeArquivo)) return;
-        // Path.GetFileName impede caminhos como "../../arquivo"
+        // path.getfilename impede caminhos como "../../arquivo"
         var caminho = Path.Combine(_pasta, Path.GetFileName(nomeArquivo));
         if (File.Exists(caminho)) File.Delete(caminho);
     }

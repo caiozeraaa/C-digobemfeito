@@ -18,7 +18,7 @@ function Dica({ active, payload }: DicaProps) {
   )
 }
 
-// Faturamento (vendas pagas) por dia
+// faturamento (vendas pagas) por dia
 function GraficoFaturamento({ dados }: { dados: ValorPorDia[] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>

@@ -3,13 +3,13 @@ import { baixarArquivo } from './arquivoService'
 import type { Cliente, ClienteRequest } from '../types/Cliente'
 
 export const clienteService = {
-  // A busca é feita no servidor (nome, e-mail, telefone ou CPF)
+  // a busca e feita no servidor (nome, e-mail, telefone ou cpf)
   listar: async (busca?: string, apenasAtivos = false): Promise<Cliente[]> => {
     const { data } = await api.get<Cliente[]>('/clientes', { params: { busca: busca || undefined, apenasAtivos } })
     return data
   },
 
-  // Excel ou CSV com a mesma busca da tela
+  // excel ou csv com a mesma busca da tela
   exportar: (busca: string, formato: 'csv' | 'xlsx'): Promise<void> =>
     baixarArquivo('/clientes/exportar', { busca: busca || undefined, formato }, `clientes.${formato}`),
 
@@ -23,7 +23,7 @@ export const clienteService = {
     return data
   },
 
-  // Não existe excluir: cliente com vendas é desativado
+  // nao existe excluir: cliente com vendas e desativado
   alterarAtivo: async (id: number, ativo: boolean): Promise<Cliente> => {
     const { data } = await api.patch<Cliente>(`/clientes/${id}/ativo`, { ativo })
     return data

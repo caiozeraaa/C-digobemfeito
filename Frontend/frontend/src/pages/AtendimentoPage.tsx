@@ -39,11 +39,11 @@ function AtendimentoPage() {
   const [erro, setErro] = useState<string | null>(null)
   const [recarregar, setRecarregar] = useState(0)
   const [venda, setVenda] = useState<Venda | null>(null) // atendimento selecionado, com os itens
-  const [ocupado, setOcupado] = useState(false)          // evita clique duplo enquanto a API responde
+  const [ocupado, setOcupado] = useState(false)          // evita clique duplo enquanto a api responde
   const [modal, setModal] = useState<ModalAberto>(null)
   const [busca, setBusca] = useState('')
 
-  // Carrega (e recarrega depois de cada ação) a lista de abertos, os produtos ativos e a configuração
+  // carrega (e recarrega depois de cada acao) a lista de abertos, os produtos ativos e a configuracao
   useEffect(() => {
     let ativo = true
     Promise.all([vendaService.listar({ apenasAbertas: true }), produtoService.listar({ apenasAtivos: true }), configuracaoService.obter(), caixaService.atual()])
@@ -61,21 +61,21 @@ function AtendimentoPage() {
 
   const atualizarListas = () => setRecarregar((n) => n + 1)
 
-  // Sem caixa aberto não há atendimento novo (a API também recusa; aqui só evitamos o clique inútil)
+  // sem caixa aberto nao ha atendimento novo (a api tambem recusa; aqui so evitamos o clique inutil)
   const caixaFechado = caixa !== null && !caixa.aberto
   function novoAtendimento() {
     if (caixaFechado) mostrarToast('O caixa está fechado. Abra o caixa na tela Caixa.', 'alerta')
     else setModal({ tipo: 'novo' })
   }
 
-  // Mostra o atendimento devolvido pela API. Se ele saiu do andamento (pago/cancelado), limpa a seleção.
+  // mostra o atendimento devolvido pela api. se ele saiu do andamento (pago/cancelado), limpa a selecao.
   function aplicar(v: Venda, mensagem?: string) {
     setVenda(v.status === 'Aberta' || v.status === 'Apresentada' ? v : null)
     atualizarListas()
     if (mensagem) mostrarToast(mensagem)
   }
 
-  // Ações sem modal: trava os botões, chama a API e mostra o erro num aviso
+  // acoes sem modal: trava os botoes, chama a api e mostra o erro num aviso
   async function executar(acao: () => Promise<Venda>, mensagem?: string) {
     if (ocupado) return
     setOcupado(true)
@@ -83,7 +83,7 @@ function AtendimentoPage() {
       aplicar(await acao(), mensagem)
     } catch (e) {
       mostrarToast(mensagemDeErro(e), 'erro')
-      atualizarListas() // o estoque pode ter mudado (ex.: outra caixa vendeu a última lata)
+      atualizarListas() // o estoque pode ter mudado (ex.: outra caixa vendeu a ultima lata)
     } finally {
       setOcupado(false)
     }
@@ -102,15 +102,15 @@ function AtendimentoPage() {
     executar(() => vendaService.receber(venda.id), 'Conta apresentada. Reduções agora exigem autorização.')
   }
 
-  // ---------- Atalhos de teclado ----------
-  // Enter = Receber (ou abrir o pagamento, se a conta já foi apresentada)
-  // 1 a 4 = forma de pagamento · F2/F3 = novo atendimento
-  // Desligados com um modal aberto ou enquanto o usuário digita num campo.
+  // ---------- atalhos de teclado ----------
+  // enter = receber (ou abrir o pagamento, se a conta ja foi apresentada)
+  // 1 a 4 = forma de pagamento · f2/f3 = novo atendimento
+  // desligados com um modal aberto ou enquanto o usuario digita num campo.
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => {
       if (modal || digitandoEmCampo(e.target)) return
       if (e.key === 'F2' || e.key === 'F3') {
-        e.preventDefault() // o F3 do navegador é "procurar na página"
+        e.preventDefault() // o f3 do navegador e "procurar na pagina"
         if (!ocupado) novoAtendimento()
         return
       }
@@ -134,7 +134,7 @@ function AtendimentoPage() {
   if (erro && !abertas) return <div className="tela" style={{ paddingTop: 24 }}><ErroEstado texto={erro} aoTentarDeNovo={atualizarListas} /></div>
   if (!abertas) return <div className="tela" style={{ paddingTop: 24 }}><Carregando texto="Carregando atendimento…" /></div>
 
-  // Itens que saem junto ao remover (a refeição leva a proteína extra)
+  // itens que saem junto ao remover (a refeicao leva a proteina extra)
   const filhosDe = (item: ItemVenda) => venda?.itens.filter((i) => i.itemPaiId === item.id && !i.removido) ?? []
 
   return (
@@ -164,7 +164,7 @@ function AtendimentoPage() {
 
         {venda ? (
           <PainelConta
-            key={venda.id} // trocar de atendimento zera a escolha de refeição e proteínas
+            key={venda.id} // trocar de atendimento zera a escolha de refeicao e proteinas
             venda={venda}
             produtos={produtos}
             venderSemEstoque={config.venderSemEstoque}
@@ -223,7 +223,7 @@ function AtendimentoPage() {
             const v = await vendaService.pagar(venda.id, forma, valorRecebido)
             setModal(null)
             aplicar(v)
-            // O aviso de pagamento traz o botão do comprovante em PDF
+            // o aviso de pagamento traz o botao do comprovante em pdf
             mostrarToast(`${v.numeroFormatado} pago: ${formatarMoeda(v.total)}${v.troco ? ` · Troco ${formatarMoeda(v.troco)}` : ''}`, 'sucesso', {
               rotulo: 'Comprovante (PDF)',
               executar: () => vendaService.comprovante(v.id)
@@ -254,7 +254,7 @@ function AtendimentoPage() {
       {modal?.tipo === 'cancelar' && venda && (
         <ModalMotivo
           titulo="Cancelar atendimento"
-          // Sem itens o cancelamento é livre; com itens, sempre Administrador + motivo
+          // sem itens o cancelamento e livre; com itens, sempre administrador + motivo
           exigeAutorizacao={venda.itens.some((i) => !i.removido)}
           sugestoes={['Cliente desistiu', 'Aberto por engano', 'Erro de lançamento']}
           resumo={<>O atendimento <strong>{venda.numeroFormatado}</strong> ({formatarMoeda(venda.total)}) será cancelado. As bebidas voltam ao estoque.</>}

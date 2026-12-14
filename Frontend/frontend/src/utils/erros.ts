@@ -1,7 +1,7 @@
 import axios from 'axios'
 
-// A API devolve os erros como { message: "..." }.
-// Esta função pega essa mensagem, ou usa um texto padrão se a API não respondeu.
+// a api devolve os erros como { message: "..." }.
+// esta funcao pega essa mensagem, ou usa um texto padrao se a api nao respondeu.
 export function mensagemDeErro(erro: unknown, padrao = 'Não foi possível concluir. Tente novamente.'): string {
   if (axios.isAxiosError(erro)) {
     const dados = erro.response?.data as { message?: string } | undefined

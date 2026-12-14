@@ -12,8 +12,8 @@ public interface IEmailVendaService
     void AlertaEstorno(VendaResponse venda);
 }
 
-// Monta os e-mails da venda e coloca na fila (o envio é em segundo plano, ver FilaDeEmails).
-// Chamado pelo VendaService DEPOIS do Commit.
+// monta os e-mails da venda e coloca na fila (o envio e em segundo plano, ver filadeemails).
+// chamado pelo vendaservice depois do commit.
 public class EmailVendaService : IEmailVendaService
 {
     private static readonly CultureInfo PtBr = new("pt-BR");
@@ -28,7 +28,7 @@ public class EmailVendaService : IEmailVendaService
         _logger = logger;
     }
 
-    // Comprovante para o cliente: itens, total e forma de pagamento
+    // comprovante para o cliente: itens, total e forma de pagamento
     public void Comprovante(VendaResponse v, string emailCliente)
     {
         var itens = v.Itens.Where(i => !i.Removido).ToList();
@@ -58,7 +58,7 @@ public class EmailVendaService : IEmailVendaService
         _fila.Enfileirar(new MensagemEmail(emailCliente, $"Sabor e Brasa · Comprovante da venda {v.NumeroFormatado}", texto.ToString(), html));
     }
 
-    // Alerta para o administrador. Cancelamento de atendimento vazio não gera alerta (não houve perda).
+    // alerta para o administrador. cancelamento de atendimento vazio nao gera alerta (nao houve perda).
     public void AlertaCancelamento(VendaResponse v)
     {
         if (v.QuantidadeItens == 0 && v.Total == 0) return;
@@ -102,11 +102,11 @@ public class EmailVendaService : IEmailVendaService
         _fila.Enfileirar(new MensagemEmail(_config.EmailAdministrador, "Sabor e Brasa · " + assunto, texto, html));
     }
 
-    // "Refeição no local (4 proteínas)"
+    // "refeicao no local (4 proteinas)"
     private static string NomeDoItem(ItemVendaResponse i)
         => i.Proteinas is int p ? $"{i.Nome} ({p} {(p == 1 ? "proteína" : "proteínas")})" : i.Nome;
 
-    // Cabeçalho e rodapé com as cores da marca. CSS inline porque os leitores de e-mail ignoram <style>.
+    // cabecalho e rodape com as cores da marca. css inline porque os leitores de e-mail ignoram <style>.
     private static string Moldura(string titulo, string corpo)
         => "<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1C1917\">" +
            "<div style=\"background:#1F1B18;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0\">" +
@@ -114,7 +114,7 @@ public class EmailVendaService : IEmailVendaService
            $"<div style=\"border:1px solid #E7DDD1;border-top:0;padding:20px 22px;border-radius:0 0 12px 12px\"><h2 style=\"margin-top:0;font-size:18px\">{H(titulo)}</h2>{corpo}</div>" +
            "<p style=\"color:#A8A29E;font-size:12px;text-align:center\">E-mail automático do sistema Sabor e Brasa.</p></div>";
 
-    // Nome do cliente, motivo etc. foram digitados por pessoas: escapamos para não virar HTML
+    // nome do cliente, motivo etc. foram digitados por pessoas: escapamos para nao virar html
     private static string H(string texto) => WebUtility.HtmlEncode(texto);
 
     private static string Moeda(decimal valor) => valor.ToString("C", PtBr);

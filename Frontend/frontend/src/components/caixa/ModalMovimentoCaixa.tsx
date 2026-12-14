@@ -17,9 +17,9 @@ const SUGESTOES = {
   Suprimento: ['Reforço de troco', 'Troco em moedas'],
 }
 
-// Sangria (retirada) e suprimento (reforço de troco).
-// O bloco do Administrador aparece quando a regra exige: suprimento (se a configuração pedir)
-// ou sangria que passa do limite somado do caixa. Quem decide de verdade é a API.
+// sangria (retirada) e suprimento (reforco de troco).
+// o bloco do administrador aparece quando a regra exige: suprimento (se a configuracao pedir)
+// ou sangria que passa do limite somado do caixa. quem decide de verdade e a api.
 function ModalMovimentoCaixa({ tipo, caixa, aoConfirmar, aoFechar }: Props) {
   const [valor, setValor] = useState('')
   const [motivo, setMotivo] = useState('')
@@ -27,7 +27,7 @@ function ModalMovimentoCaixa({ tipo, caixa, aoConfirmar, aoFechar }: Props) {
   const [senha, setSenha] = useState('')
   const [erros, setErros] = useState<{ valor?: string; motivo?: string; email?: string; senha?: string }>({})
   const [erroServidor, setErroServidor] = useState<string | null>(null)
-  const [forcarAutorizacao, setForcarAutorizacao] = useState(false) // a API pediu (403)
+  const [forcarAutorizacao, setForcarAutorizacao] = useState(false) // a api pediu (403)
   const [enviando, setEnviando] = useState(false)
 
   const numero = lerValor(valor)

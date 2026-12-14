@@ -3,8 +3,8 @@ using Minhaapi.models;
 using Minhaapi.Repositories;
 using Minhaapi.Services;
 
-// Regras do cliente: nome e telefone obrigatórios; o resto é opcional.
-// Cliente com vendas não pode ser apagado: é desativado (some da busca do atendimento).
+// regras do cliente: nome e telefone obrigatorios; o resto e opcional.
+// cliente com vendas nao pode ser apagado: e desativado (some da busca do atendimento).
 public class ClienteService : IClienteService
 {
     private readonly IClienteRepository _repo;
@@ -45,7 +45,7 @@ public class ClienteService : IClienteService
         if (nome.Length == 0) throw new ArgumentException("Informe o nome do cliente.");
         if (nome.Length > 100) throw new ArgumentException("O nome pode ter no máximo 100 caracteres.");
 
-        // Telefone, CPF e CEP são guardados só com os dígitos: a máscara é só da tela
+        // telefone, cpf e cep sao guardados so com os digitos: a mascara e so da tela
         var telefone = SoDigitos(req.Telefone);
         if (telefone is null || telefone.Length < 10 || telefone.Length > 11)
             throw new ArgumentException("Informe um telefone com DDD (10 ou 11 dígitos).");
@@ -70,7 +70,7 @@ public class ClienteService : IClienteService
         cliente.Cidade = Limitar(Vazio(req.Cidade), 80);
     }
 
-    // Texto vazio vira null, para o banco não guardar "" no lugar de "não informado"
+    // texto vazio vira null, para o banco nao guardar "" no lugar de "nao informado"
     private static string? Vazio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
     private static string? SoDigitos(string? texto)

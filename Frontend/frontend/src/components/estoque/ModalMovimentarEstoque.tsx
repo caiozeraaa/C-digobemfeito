@@ -22,7 +22,7 @@ const SUGESTOES: Record<TipoManual, string[]> = {
   Ajuste: ['Contagem física', 'Correção de lançamento'],
 }
 
-// Movimentação manual de estoque (só Administrador). A API calcula o estoque novo e grava o histórico.
+// movimentacao manual de estoque (so administrador). a api calcula o estoque novo e grava o historico.
 function ModalMovimentarEstoque({ bebidas, produtoInicial, aoConfirmar, aoFechar }: Props) {
   const [produtoId, setProdutoId] = useState(produtoInicial?.id ?? bebidas[0]?.id ?? 0)
   const [tipo, setTipo] = useState<TipoManual>('Entrada')
@@ -35,7 +35,7 @@ function ModalMovimentarEstoque({ bebidas, produtoInicial, aoConfirmar, aoFechar
   const produto = bebidas.find((b) => b.id === produtoId)
   const atual = produto?.estoque ?? 0
   const q = /^\d+$/.test(quantidade.trim()) ? Number(quantidade) : NaN
-  // Só uma prévia; o número que vale é o que a API devolver
+  // so uma previa; o numero que vale e o que a api devolver
   const previa = Number.isNaN(q) ? null : tipo === 'Entrada' ? atual + q : tipo === 'Saida' ? atual - q : q
 
   async function confirmar(e: FormEvent) {

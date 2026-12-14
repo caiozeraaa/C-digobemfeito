@@ -16,9 +16,9 @@ interface Props {
 type Erros = Partial<Record<'nome' | 'preco' | 'proteinasIncluidas' | 'estoque' | 'estoqueMinimo' | 'foto', string>>
 
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']
-const TAMANHO_MAX_FOTO = 5 * 1024 * 1024 // 5 MB, o mesmo limite do backend
+const TAMANHO_MAX_FOTO = 5 * 1024 * 1024 // 5 mb, o mesmo limite do backend
 
-// Texto do campo → número inteiro ≥ 0, ou null se inválido
+// texto do campo → numero inteiro ≥ 0, ou null se invalido
 function inteiroValido(texto: string): number | null {
   if (texto.trim() === '') return null
   const n = Number(texto)
@@ -32,24 +32,24 @@ function ModalProduto({ produto, categoriaInicial, aoFechar, aoSalvar }: Props) 
   const [preco, setPreco] = useState(produto ? String(produto.preco) : '')
   const [proteinas, setProteinas] = useState(String(produto?.proteinasIncluidas ?? 3))
   const [estoque, setEstoque] = useState(produto?.estoque != null ? String(produto.estoque) : '')
-  // Bebida já cadastrada: o estoque só muda pela tela Estoque (cada mudança fica no histórico)
+  // bebida ja cadastrada: o estoque so muda pela tela estoque (cada mudanca fica no historico)
   const estoqueTravado = produto?.categoria === 'Bebida'
   const [estoqueMinimo, setEstoqueMinimo] = useState(produto?.estoqueMinimo != null ? String(produto.estoqueMinimo) : '')
   const [erros, setErros] = useState<Erros>({})
   const [salvando, setSalvando] = useState(false)
 
-  // Foto: o arquivo escolhido só é enviado quando o usuário clica em Salvar
+  // foto: o arquivo escolhido so e enviado quando o usuario clica em salvar
   const [fotoNova, setFotoNova] = useState<File | null>(null)
   const [removerFoto, setRemoverFoto] = useState(false)
   const [previa, setPrevia] = useState<string | null>(urlDaFoto(produto?.fotoUrl))
   const urlTemporaria = useRef<string | null>(null)
 
-  // Libera da memória a prévia local quando o modal fecha
+  // libera da memoria a previa local quando o modal fecha
   useEffect(() => () => { if (urlTemporaria.current) URL.revokeObjectURL(urlTemporaria.current) }, [])
 
   function escolherFoto(arquivo: File | undefined) {
     if (!arquivo) return
-    // Mesma conferência do backend, só para avisar antes de enviar (quem decide é o servidor)
+    // mesma conferencia do backend, so para avisar antes de enviar (quem decide e o servidor)
     if (!TIPOS_FOTO.includes(arquivo.type)) { setErros((e) => ({ ...e, foto: 'Formato não suportado. Use JPG, PNG ou WEBP.' })); return }
     if (arquivo.size > TAMANHO_MAX_FOTO) { setErros((e) => ({ ...e, foto: 'Arquivo muito grande. O limite é 5 MB.' })); return }
     if (urlTemporaria.current) URL.revokeObjectURL(urlTemporaria.current)
@@ -81,7 +81,7 @@ function ModalProduto({ produto, categoriaInicial, aoFechar, aoSalvar }: Props) 
     setErros(novosErros)
     if (Object.keys(novosErros).length > 0) return
 
-    // Só vão os campos da categoria; o backend zera os outros
+    // so vao os campos da categoria; o backend zera os outros
     const dados: ProdutoRequest = {
       nome: nome.trim(),
       categoria,
@@ -101,7 +101,7 @@ function ModalProduto({ produto, categoriaInicial, aoFechar, aoSalvar }: Props) 
       return
     }
 
-    // A foto vai numa segunda requisição (multipart), depois que o produto existe
+    // a foto vai numa segunda requisicao (multipart), depois que o produto existe
     try {
       if (fotoNova) await produtoService.enviarFoto(salvo.id, fotoNova)
       else if (removerFoto && produto?.fotoUrl) await produtoService.removerFoto(salvo.id)

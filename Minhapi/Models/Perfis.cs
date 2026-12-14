@@ -1,7 +1,7 @@
 namespace Minhaapi.models;
 
-// Os dois perfis do sistema. Ficam em constantes para não espalhar texto solto
-// pelo código: um erro de digitação em "Administrador" viraria uma falha de segurança silenciosa.
+// os dois perfis do sistema. ficam em constantes para nao espalhar texto solto
+// pelo codigo: um erro de digitacao em "administrador" viraria uma falha de seguranca silenciosa.
 public static class Perfis
 {
     public const string Administrador = "Administrador"; // configura, autoriza e acompanha

@@ -7,7 +7,7 @@ import { mensagemDeErro } from '../../utils/erros'
 import { formatarData, formatarHora, formatarMoeda, hojeIso } from '../../utils/formatadores'
 import type { Caixa } from '../../types/Caixa'
 
-// Só Administrador: caixas do período com esperado, contado e diferença
+// so administrador: caixas do periodo com esperado, contado e diferenca
 function HistoricoCaixas({ recarregar }: { recarregar: number }) {
   const [de, setDe] = useState(hojeIso(-29))
   const [ate, setAte] = useState(hojeIso())

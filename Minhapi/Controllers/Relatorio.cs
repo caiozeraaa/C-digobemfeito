@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Services;
 
-// Relatórios em arquivo: só o Administrador (o Caixa recebe 403)
+// relatorios em arquivo: so o administrador (o caixa recebe 403)
 [ApiController]
 [Route("api/relatorios")]
 [Authorize(Roles = Perfis.Administrador)]
@@ -18,7 +18,7 @@ public class RelatorioController : ControllerBase
         _pdf = pdf;
     }
 
-    // GET /api/relatorios/vendas/pdf?de=2026-12-01&ate=2026-12-11  → resumo do período em PDF
+    // get /api/relatorios/vendas/pdf?de=2026-12-01&ate=2026-12-11  → resumo do periodo em pdf
     [HttpGet("vendas/pdf")]
     public IActionResult VendasPdf([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate)
     {

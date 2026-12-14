@@ -1,13 +1,13 @@
 namespace Minhaapi.models;
 
-// ---------- Pedidos ----------
+// ---------- pedidos ----------
 
 public class AbrirCaixaRequest
 {
     public decimal SaldoInicial { get; set; }
 }
 
-// Sangria e suprimento. E-mail e senha do Administrador só quando a regra exige.
+// sangria e suprimento. e-mail e senha do administrador so quando a regra exige.
 public class MovimentoCaixaRequest
 {
     public decimal Valor { get; set; }
@@ -21,7 +21,7 @@ public class FecharCaixaRequest
     public decimal ValorContado { get; set; }
 }
 
-// ---------- Respostas ----------
+// ---------- respostas ----------
 
 public class MovimentoCaixaResponse
 {
@@ -34,17 +34,17 @@ public class MovimentoCaixaResponse
     public DateTime CriadoEm { get; set; }
 }
 
-// Linha da lista do fechamento cego: o que aconteceu, SEM valores (regra 28)
+// linha da lista do fechamento cego: o que aconteceu, sem valores (regra 28)
 public class LancamentoCegoResponse
 {
-    public string Tipo { get; set; } = string.Empty;   // "Venda" ou "Estorno"
+    public string Tipo { get; set; } = string.Empty;   // "venda" ou "estorno"
     public string Numero { get; set; } = string.Empty; // "#012"
     public DateTime Hora { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? FormaPagamento { get; set; }
 }
 
-// Situação do caixa para quem está operando: nada que revele o total esperado da gaveta.
+// situacao do caixa para quem esta operando: nada que revele o total esperado da gaveta.
 public class CaixaAtualResponse
 {
     public bool Aberto { get; set; }
@@ -52,7 +52,7 @@ public class CaixaAtualResponse
     public DateOnly? DataOperacional { get; set; }
     public string? AbertoPor { get; set; }
     public DateTime? AbertoEm { get; set; }
-    public decimal? SaldoInicial { get; set; }        // quem abriu contou esse valor, não é segredo
+    public decimal? SaldoInicial { get; set; }        // quem abriu contou esse valor, nao e segredo
     public decimal TotalSangrias { get; set; }
     public decimal LimiteSangria { get; set; }
     public bool SuprimentoExigeSenha { get; set; }
@@ -61,7 +61,7 @@ public class CaixaAtualResponse
     public List<LancamentoCegoResponse> Lancamentos { get; set; } = new();
 }
 
-// Regra 29: esperado em dinheiro = saldo inicial + vendas em dinheiro + suprimentos − sangrias − estornos em dinheiro
+// regra 29: esperado em dinheiro = saldo inicial + vendas em dinheiro + suprimentos − sangrias − estornos em dinheiro
 public class ComposicaoEsperado
 {
     public decimal SaldoInicial { get; set; }
@@ -72,7 +72,7 @@ public class ComposicaoEsperado
     public decimal Esperado => SaldoInicial + VendasDinheiro + Suprimentos - Sangrias - EstornosDinheiro;
 }
 
-// Caixa com valores: resultado do fechamento, histórico e painel (Administrador)
+// caixa com valores: resultado do fechamento, historico e painel (administrador)
 public class CaixaResponse
 {
     public int Id { get; set; }

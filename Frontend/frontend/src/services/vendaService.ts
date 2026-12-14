@@ -2,24 +2,24 @@ import api from './api'
 import { baixarArquivo } from './arquivoService'
 import type { Autorizacao, FiltroVendas, FormaPagamento, Venda } from '../types/Venda'
 
-// Cada ação devolve o atendimento atualizado (com o total recalculado pela API).
-// Repare que nenhuma função envia preço ou total: só ids, quantidades e o dinheiro recebido.
+// cada acao devolve o atendimento atualizado (com o total recalculado pela api).
+// repare que nenhuma funcao envia preco ou total: so ids, quantidades e o dinheiro recebido.
 export const vendaService = {
   listar: async (filtro: FiltroVendas): Promise<Venda[]> => {
     const { data } = await api.get<Venda[]>('/vendas', { params: filtro })
     return data
   },
 
-  // Mesmos filtros da tela, mas sem o limite de 300 linhas: baixa um .csv para o Excel
-  // formato 'csv' (padrão) ou 'xlsx' (Excel), com os mesmos filtros da tela
+  // mesmos filtros da tela, mas sem o limite de 300 linhas: baixa um .csv para o excel
+  // formato 'csv' (padrao) ou 'xlsx' (excel), com os mesmos filtros da tela
   exportar: (filtro: FiltroVendas, formato: 'csv' | 'xlsx' = 'csv'): Promise<void> =>
     baixarArquivo('/vendas/exportar', { ...filtro, formato }, `vendas_${filtro.de}_a_${filtro.ate}.${formato}`),
 
-  // Resumo do período em PDF (só Administrador; o Caixa recebe 403)
+  // resumo do periodo em pdf (so administrador; o caixa recebe 403)
   resumoPdf: (filtro: FiltroVendas): Promise<void> =>
     baixarArquivo('/relatorios/vendas/pdf', { de: filtro.de, ate: filtro.ate }, `resumo_vendas_${filtro.de}_a_${filtro.ate}.pdf`),
 
-  // Comprovante de uma venda em PDF (Caixa e Administrador)
+  // comprovante de uma venda em pdf (caixa e administrador)
   comprovante: (id: number): Promise<void> =>
     baixarArquivo(`/vendas/${id}/comprovante`, {}, `comprovante_${id}.pdf`),
 

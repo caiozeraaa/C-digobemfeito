@@ -19,8 +19,8 @@ public class CodigoVerificacaoRepository : ICodigoVerificacaoRepository
 
     public CodigoVerificacaoRepository(AppDbContext db) => _db = db;
 
-    // Um login novo invalida os códigos anteriores ainda abertos do mesmo usuário:
-    // só o último código enviado vale.
+    // um login novo invalida os codigos anteriores ainda abertos do mesmo usuario:
+    // so o ultimo codigo enviado vale.
     public void Criar(CodigoVerificacao codigo)
     {
         var agora = DateTime.Now;
@@ -34,15 +34,15 @@ public class CodigoVerificacaoRepository : ICodigoVerificacaoRepository
     public CodigoVerificacao? BuscarPorId(int id)
         => _db.CodigosVerificacao.AsNoTracking().FirstOrDefault(c => c.Id == id);
 
-    // Conta a tentativa ANTES de conferir o código, num UPDATE só:
-    // UPDATE ... SET tentativas = tentativas + 1 WHERE id = @id AND tentativas < 5 AND usado_em IS NULL
-    // Dois pedidos ao mesmo tempo não conseguem passar das 5 tentativas.
+    // conta a tentativa antes de conferir o codigo, num update so:
+    // update ... set tentativas = tentativas + 1 where id = @id and tentativas < 5 and usado_em is null
+    // dois pedidos ao mesmo tempo nao conseguem passar das 5 tentativas.
     public bool RegistrarTentativa(int id, int maximo)
         => _db.CodigosVerificacao
             .Where(c => c.Id == id && c.Tentativas < maximo && c.UsadoEm == null)
             .ExecuteUpdate(s => s.SetProperty(c => c.Tentativas, c => c.Tentativas + 1)) == 1;
 
-    // Uso único: só o primeiro pedido com o código certo consegue marcar (os outros recebem 0 linhas)
+    // uso unico: so o primeiro pedido com o codigo certo consegue marcar (os outros recebem 0 linhas)
     public bool MarcarUsado(int id)
         => _db.CodigosVerificacao
             .Where(c => c.Id == id && c.UsadoEm == null)

@@ -36,16 +36,16 @@ function ModalCliente({ cliente, aoFechar, aoSalvar }: Props) {
   const [form, setForm] = useState<Form>(() => formInicial(cliente))
   const [erros, setErros] = useState<Partial<Record<Campo, string>>>({})
   const [salvando, setSalvando] = useState(false)
-  // O endereço é opcional: começa aberto só se o cliente já tem endereço
+  // o endereco e opcional: comeca aberto so se o cliente ja tem endereco
   const [mostrarEndereco, setMostrarEndereco] = useState(Boolean(cliente?.cep || cliente?.logradouro || cliente?.cidade))
 
   function alterar(campo: Campo, valor: string) {
-    // Telefone, CPF e CEP ganham a máscara enquanto o usuário digita
+    // telefone, cpf e cep ganham a mascara enquanto o usuario digita
     if (campo === 'telefone') valor = mascaraTelefone(valor)
     if (campo === 'cpf') valor = mascaraCpf(valor)
     if (campo === 'cep') valor = mascaraCep(valor)
     setForm((f) => ({ ...f, [campo]: valor }))
-    if (erros[campo]) setErros((e) => ({ ...e, [campo]: undefined })) // o aviso some quando o campo é corrigido
+    if (erros[campo]) setErros((e) => ({ ...e, [campo]: undefined })) // o aviso some quando o campo e corrigido
   }
 
   async function salvar(e: FormEvent) {
@@ -59,7 +59,7 @@ function ModalCliente({ cliente, aoFechar, aoSalvar }: Props) {
     setErros(novosErros)
     if (Object.keys(novosErros).length > 0) return
 
-    // Telefone, CPF e CEP vão só com os dígitos; endereço recolhido = sem endereço
+    // telefone, cpf e cep vao so com os digitos; endereco recolhido = sem endereco
     const dados: ClienteRequest = {
       nome: form.nome.trim(),
       telefone: apenasDigitos(form.telefone),
@@ -83,7 +83,7 @@ function ModalCliente({ cliente, aoFechar, aoSalvar }: Props) {
     }
   }
 
-  // Um campo de texto com rótulo e aviso de erro
+  // um campo de texto com rotulo e aviso de erro
   const campo = (id: Campo, rotulo: ReactNode, extra?: { tipo?: string; max?: number; foco?: boolean; modo?: 'numeric' | 'tel' | 'email' }) => (
     <div className="campo">
       <label htmlFor={`cli-${id}`}>{rotulo}</label>

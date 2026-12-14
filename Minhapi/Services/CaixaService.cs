@@ -17,14 +17,14 @@ public interface ICaixaService
     DateOnly DiaOperacional();
 }
 
-// Regras do caixa (seção 4.5):
-// 24 um caixa aberto por vez, aberto com saldo inicial; atendimento só com caixa aberto
+// regras do caixa (secao 4.5):
+// 24 um caixa aberto por vez, aberto com saldo inicial; atendimento so com caixa aberto
 // 25 dia operacional = data da abertura
-// 26 sangria livre até o limite somado; passou, precisa do Administrador
-// 27 suprimento com Administrador (configurável)
-// 28 fechamento cego: o operador só vê o esperado DEPOIS de informar o valor contado
+// 26 sangria livre ate o limite somado; passou, precisa do administrador
+// 27 suprimento com administrador (configuravel)
+// 28 fechamento cego: o operador so ve o esperado depois de informar o valor contado
 // 29 esperado = saldo inicial + vendas em dinheiro + suprimentos − sangrias − estornos em dinheiro
-// 30 só fecha sem atendimento em aberto; os valores do fechamento ficam gravados
+// 30 so fecha sem atendimento em aberto; os valores do fechamento ficam gravados
 public class CaixaService : ICaixaService
 {
     private const decimal ValorMaximo = 100000m;
@@ -43,10 +43,10 @@ public class CaixaService : ICaixaService
         _autorizacao = autorizacao;
     }
 
-    // Data do caixa aberto; sem caixa aberto, a data de hoje
+    // data do caixa aberto; sem caixa aberto, a data de hoje
     public DateOnly DiaOperacional() => _caixas.Aberto()?.DataOperacional ?? DateOnly.FromDateTime(DateTime.Now);
 
-    // ---------- Situação (visão cega, para quem opera) ----------
+    // ---------- situacao (visao cega, para quem opera) ----------
 
     public CaixaAtualResponse Atual()
     {
@@ -64,7 +64,7 @@ public class CaixaService : ICaixaService
         var movimentos = _caixas.Movimentos(caixa.Id);
         var nomes = _usuarios.NomesPorIds(movimentos.SelectMany(m => new[] { m.UsuarioId, m.AutorizadoPorId ?? 0 }).Append(caixa.AbertoPorId));
 
-        // Vendas e estornos SEM valores: o operador sabe o que aconteceu, mas não o total da gaveta
+        // vendas e estornos sem valores: o operador sabe o que aconteceu, mas nao o total da gaveta
         var lancamentos = _caixas.VendasDoCaixa(caixa.Id)
             .Select(v => new LancamentoCegoResponse
             {
@@ -90,7 +90,7 @@ public class CaixaService : ICaixaService
         return resposta;
     }
 
-    // ---------- Abrir ----------
+    // ---------- abrir ----------
 
     public CaixaAtualResponse Abrir(AbrirCaixaRequest req, int usuarioId)
     {
@@ -114,7 +114,7 @@ public class CaixaService : ICaixaService
             }
             catch (DbUpdateException)
             {
-                // Dois pedidos de abertura ao mesmo tempo: o índice único ux_caixas_um_aberto recusa o segundo
+                // dois pedidos de abertura ao mesmo tempo: o indice unico ux_caixas_um_aberto recusa o segundo
                 throw new RegraDeNegocioException("Já existe um caixa aberto.");
             }
             transacao.Commit();
@@ -122,7 +122,7 @@ public class CaixaService : ICaixaService
         return Atual();
     }
 
-    // ---------- Sangria e suprimento ----------
+    // ---------- sangria e suprimento ----------
 
     public CaixaAtualResponse Sangria(MovimentoCaixaRequest req, int usuarioId)
     {
@@ -134,7 +134,7 @@ public class CaixaService : ICaixaService
             var config = _configuracoes.Obter();
             var jaRetirado = _caixas.Movimentos(caixa.Id).Where(m => m.Tipo == TiposMovimentoCaixa.Sangria).Sum(m => m.Valor);
 
-            // Livre enquanto a SOMA das sangrias do caixa não passar do limite (regra 26)
+            // livre enquanto a soma das sangrias do caixa nao passar do limite (regra 26)
             int? autorizadoPor = null;
             if (jaRetirado + valor > config.LimiteSangria)
             {
@@ -158,7 +158,7 @@ public class CaixaService : ICaixaService
         {
             var caixa = ExigirAberto();
             int? autorizadoPor = null;
-            if (_configuracoes.Obter().SuprimentoExigeSenha) // regra 27 (padrão: exige)
+            if (_configuracoes.Obter().SuprimentoExigeSenha) // regra 27 (padrao: exige)
                 autorizadoPor = _autorizacao.ValidarAdministrador(req.EmailAdministrador, req.SenhaAdministrador);
 
             Registrar(caixa, TiposMovimentoCaixa.Suprimento, valor, motivo, usuarioId, autorizadoPor);
@@ -167,7 +167,7 @@ public class CaixaService : ICaixaService
         return Atual();
     }
 
-    // ---------- Fechamento cego ----------
+    // ---------- fechamento cego ----------
 
     public CaixaResponse Fechar(FecharCaixaRequest req, int usuarioId)
     {
@@ -181,7 +181,7 @@ public class CaixaService : ICaixaService
                 throw new RegraDeNegocioException(
                     $"Ainda há {abertos} atendimento(s) em andamento. Receba e pague, ou cancele, antes de fechar o caixa.");
 
-            // O esperado é calculado AGORA e gravado: relatórios futuros leem o valor gravado (congelado)
+            // o esperado e calculado agora e gravado: relatorios futuros leem o valor gravado (congelado)
             var esperado = Composicao(caixa).Esperado;
             caixa.Status = StatusCaixa.Fechado;
             caixa.FechadoPorId = usuarioId;
@@ -196,7 +196,7 @@ public class CaixaService : ICaixaService
         return Detalhe(caixaId);
     }
 
-    // ---------- Consultas com valores (Administrador) ----------
+    // ---------- consultas com valores (administrador) ----------
 
     public List<CaixaResponse> Listar(DateOnly? de, DateOnly? ate)
     {
@@ -212,7 +212,7 @@ public class CaixaService : ICaixaService
     public CaixaResponse? SituacaoParaPainel()
         => _caixas.Aberto() is Caixa aberto ? Montar(aberto) : null;
 
-    // ---------- Apoio ----------
+    // ---------- apoio ----------
 
     private CaixaResponse Montar(Caixa c)
     {
@@ -240,8 +240,8 @@ public class CaixaService : ICaixaService
         };
     }
 
-    // Regra 29. "Vendas em dinheiro" conta também as que depois foram estornadas: o dinheiro entrou
-    // na gaveta; a saída aparece em "estornos em dinheiro" (no caixa em que o estorno foi feito).
+    // regra 29. "vendas em dinheiro" conta tambem as que depois foram estornadas: o dinheiro entrou
+    // na gaveta; a saida aparece em "estornos em dinheiro" (no caixa em que o estorno foi feito).
     private ComposicaoEsperado Composicao(Caixa c)
     {
         var movimentos = _caixas.Movimentos(c.Id);

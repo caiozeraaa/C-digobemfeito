@@ -10,7 +10,7 @@ interface Props {
   aoEstornar: () => void
 }
 
-// Painel lateral com o detalhe de uma venda: itens, linha do tempo, pagamento e estorno
+// painel lateral com o detalhe de uma venda: itens, linha do tempo, pagamento e estorno
 function DrawerVenda({ venda: v, aoFechar, aoEstornar }: Props) {
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => { if (e.key === 'Escape') aoFechar() }
@@ -69,9 +69,9 @@ function DrawerVenda({ venda: v, aoFechar, aoEstornar }: Props) {
         </div>
 
         <footer className="drawer-rodape">
-          {/* Comprovante em PDF: estornada, cancelada ou não paga sai com um selo avisando */}
+          {/* comprovante em pdf: estornada, cancelada ou nao paga sai com um selo avisando */}
           <BotaoComprovante vendaId={v.id} bloco />
-          {/* Caixa e Administrador podem pedir o estorno; a API exige a senha do Administrador */}
+          {/* caixa e administrador podem pedir o estorno; a api exige a senha do administrador */}
           {v.status === 'Paga' && (
             <button type="button" className="btn btn-outlinePerigo btn-bloco" onClick={aoEstornar}>Estornar venda</button>
           )}

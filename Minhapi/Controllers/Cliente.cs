@@ -5,7 +5,7 @@ using Minhaapi.Services;
 
 [ApiController]
 [Route("api/clientes")]
-[Authorize] // Caixa e Administrador consultam e cadastram clientes
+[Authorize] // caixa e administrador consultam e cadastram clientes
 public class ClienteController : ControllerBase
 {
     private readonly IClienteService _service;
@@ -17,12 +17,12 @@ public class ClienteController : ControllerBase
         _exportacao = exportacao;
     }
 
-    // GET /api/clientes?busca=ana&apenasAtivos=true
+    // get /api/clientes?busca=ana&apenasativos=true
     [HttpGet]
     public IActionResult Listar([FromQuery] string? busca, [FromQuery] bool apenasAtivos = false)
         => Ok(_service.Listar(busca, apenasAtivos));
 
-    // GET /api/clientes/exportar?busca=&apenasAtivos=&formato=csv|xlsx  (os mesmos filtros da tela)
+    // get /api/clientes/exportar?busca=&apenasativos=&formato=csv|xlsx  (os mesmos filtros da tela)
     [HttpGet("exportar")]
     public IActionResult Exportar([FromQuery] string? busca, [FromQuery] bool apenasAtivos, [FromQuery] string? formato)
     {
@@ -60,7 +60,7 @@ public class ClienteController : ControllerBase
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
-    // Não existe DELETE: cliente pode ter vendas, então só desativa/reativa
+    // nao existe delete: cliente pode ter vendas, entao so desativa/reativa
     [HttpPatch("{id}/ativo")]
     public IActionResult AlterarAtivo(int id, [FromBody] AlterarAtivoRequest req)
     {

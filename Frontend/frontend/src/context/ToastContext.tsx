@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
-// Avisos rápidos no canto da tela ("Produto salvo.", "Erro ao salvar." ...)
+// avisos rapidos no canto da tela ("produto salvo.", "erro ao salvar." ...)
 type TipoToast = 'sucesso' | 'erro' | 'info' | 'alerta'
-// Botão opcional dentro do aviso (ex.: "Comprovante (PDF)" depois do pagamento)
+// botao opcional dentro do aviso (ex.: "comprovante (pdf)" depois do pagamento)
 export interface AcaoToast { rotulo: string; executar: () => Promise<void> | void }
 interface Toast { id: number; mensagem: string; tipo: TipoToast; acao?: AcaoToast }
 
@@ -17,9 +17,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const mostrarToast = useCallback((mensagem: string, tipo: TipoToast = 'sucesso', acao?: AcaoToast) => {
     const id = proximoId++
-    // Mantém no máximo 3 avisos na tela
+    // mantem no maximo 3 avisos na tela
     setToasts((lista) => [...lista.slice(-2), { id, mensagem, tipo, acao }])
-    // Cada aviso some sozinho depois de 4 segundos (10 se tiver botão, para dar tempo de clicar)
+    // cada aviso some sozinho depois de 4 segundos (10 se tiver botao, para dar tempo de clicar)
     setTimeout(() => setToasts((lista) => lista.filter((t) => t.id !== id)), acao ? 10000 : 4000)
   }, [])
 
@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-// Mostra "Gerando…" enquanto a ação (ex.: download) não termina
+// mostra "gerando…" enquanto a acao (ex.: download) nao termina
 function BotaoDoToast({ acao }: { acao: AcaoToast }) {
   const [rodando, setRodando] = useState(false)
   async function clicar() {

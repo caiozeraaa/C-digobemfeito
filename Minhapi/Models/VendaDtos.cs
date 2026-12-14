@@ -1,8 +1,8 @@
 namespace Minhaapi.models;
 
-// ===== O que o front ENVIA =====
-// Repare: nenhum pedido traz preço ou total. O navegador manda só ids, quantidades
-// e o dinheiro recebido; todo cálculo de valor é feito no servidor.
+// ===== o que o front envia =====
+// repare: nenhum pedido traz preco ou total. o navegador manda so ids, quantidades
+// e o dinheiro recebido; todo calculo de valor e feito no servidor.
 
 public class AbrirVendaRequest
 {
@@ -13,7 +13,7 @@ public class AbrirVendaRequest
 public class AdicionarRefeicaoRequest
 {
     public int ProdutoId { get; set; }
-    public int Proteinas { get; set; } // quantas proteínas o cliente pegou
+    public int Proteinas { get; set; } // quantas proteinas o cliente pegou
 }
 
 public class AdicionarBebidaRequest
@@ -24,16 +24,16 @@ public class AdicionarBebidaRequest
 
 public class VincularClienteRequest
 {
-    public int? ClienteId { get; set; } // null = voltar para Balcão
+    public int? ClienteId { get; set; } // null = voltar para balcao
 }
 
 public class PagarRequest
 {
     public string FormaPagamento { get; set; } = string.Empty;
-    public decimal? ValorRecebido { get; set; } // obrigatório só em dinheiro
+    public decimal? ValorRecebido { get; set; } // obrigatorio so em dinheiro
 }
 
-// Autorização do Administrador: e-mail e senha conferidos no servidor, na MESMA requisição da ação.
+// autorizacao do administrador: e-mail e senha conferidos no servidor, na mesma requisicao da acao.
 public class AutorizacaoRequest
 {
     public string? Motivo { get; set; }
@@ -46,9 +46,9 @@ public class EstornarRequest : AutorizacaoRequest
     public bool DevolverEstoque { get; set; }
 }
 
-// ===== O que a API DEVOLVE =====
-// Respostas próprias em vez das entidades: assim nunca vaza nada do usuário (como o hash da senha)
-// e já vão os nomes prontos para a tela.
+// ===== o que a api devolve =====
+// respostas proprias em vez das entidades: assim nunca vaza nada do usuario (como o hash da senha)
+// e ja vao os nomes prontos para a tela.
 
 public class ItemVendaResponse
 {
@@ -89,7 +89,7 @@ public class VendaResponse
     public DateOnly DataOperacional { get; set; }
     public int? Ficha { get; set; }
     public int? ClienteId { get; set; }
-    public string? ClienteNome { get; set; } // null = Balcão
+    public string? ClienteNome { get; set; } // null = balcao
     public string Status { get; set; } = string.Empty;
     public decimal Total { get; set; }
     public string? FormaPagamento { get; set; }

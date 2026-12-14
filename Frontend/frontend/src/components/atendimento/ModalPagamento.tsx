@@ -20,7 +20,7 @@ function ModalPagamento({ venda, formaInicial, aoPagar, aoFechar }: Props) {
   const campoRecebido = useRef<HTMLInputElement>(null)
   const botaoConfirmar = useRef<HTMLButtonElement>(null)
 
-  // Teclas 1 a 4 escolhem a forma (desligadas enquanto digita o valor recebido)
+  // teclas 1 a 4 escolhem a forma (desligadas enquanto digita o valor recebido)
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => {
       if (digitandoEmCampo(e.target)) return
@@ -34,13 +34,13 @@ function ModalPagamento({ venda, formaInicial, aoPagar, aoFechar }: Props) {
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [])
 
-  // Escolheu a forma: dinheiro vai para o campo do valor; as outras, para o botão (Enter confirma)
+  // escolheu a forma: dinheiro vai para o campo do valor; as outras, para o botao (enter confirma)
   useEffect(() => {
     if (forma === 'Dinheiro') campoRecebido.current?.focus()
     else if (forma) botaoConfirmar.current?.focus()
   }, [forma])
 
-  // PRÉVIA do troco só para o caixa conferir na hora. O troco que vale é o calculado pela API.
+  // previa do troco so para o caixa conferir na hora. o troco que vale e o calculado pela api.
   const valorRecebido = Number(recebido.replace(',', '.'))
   const dinheiroOk = recebido.trim() !== '' && !Number.isNaN(valorRecebido) && valorRecebido >= venda.total
   const trocoPrevia = Math.round((valorRecebido - venda.total) * 100) / 100

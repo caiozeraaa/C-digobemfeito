@@ -18,7 +18,7 @@ const ROTULO_PERIODO: Record<PeriodoPainel, string> = { hoje: 'hoje', '7': 'últ
 const ICONE_REFEICAO = ['🍽️', '🍱', '🥘']
 const ROTULO_CONEXAO: Record<EstadoConexao, string> = { conectando: 'Conectando…', 'ao-vivo': 'Ao vivo', reconectando: 'Reconectando…' }
 
-// Painel do Dono (só Administrador): indicadores da seção 4.6, todos calculados pela API
+// painel do dono (so administrador): indicadores da secao 4.6, todos calculados pela api
 function PainelPage() {
   const [periodo, setPeriodo] = useState<PeriodoPainel>('hoje')
   const [painel, setPainel] = useState<Painel | null>(null)
@@ -27,7 +27,7 @@ function PainelPage() {
   const [exportando, setExportando] = useState(false)
   const mostrarToast = useToast()
 
-  // Tempo real: a API avisa pelo SignalR e o painel busca os números de novo (quem calcula continua sendo a API)
+  // tempo real: a api avisa pelo signalr e o painel busca os numeros de novo (quem calcula continua sendo a api)
   const aoAvisar = useCallback((aviso: AvisoPainel) => {
     mostrarToast(aviso.mensagem, aviso.tipo === 'VendaPaga' ? 'sucesso' : 'alerta')
     setRecarregar((n) => n + 1)
@@ -91,7 +91,7 @@ function PainelPage() {
         <div className="cartao-stat"><span className="stat-ic">🥩</span><div><span className="stat-label">Proteínas extras</span><strong>{painel.proteinasExtras}</strong></div></div>
         <div className="cartao-stat"><span className="stat-ic">🥤</span><div><span className="stat-label">Bebidas vendidas</span><strong>{totalBebidas}</strong></div></div>
         <div className="cartao-stat"><span className="stat-ic">🔥</span><div><span className="stat-label">Em andamento agora</span><strong>{painel.atendimentosAbertos}</strong></div></div>
-        {/* Caixa agora: o dono vê quanto deveria haver em dinheiro na gaveta (o operador não vê) */}
+        {/* caixa agora: o dono ve quanto deveria haver em dinheiro na gaveta (o operador nao ve) */}
         <Link to="/caixa" className="cartao-stat cartao-stat-link" title="Abrir a tela do caixa">
           <span className="stat-ic">{painel.situacaoCaixa ? '🟢' : '🔒'}</span>
           {painel.situacaoCaixa ? (

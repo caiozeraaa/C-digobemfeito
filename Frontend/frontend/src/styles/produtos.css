@@ -1,4 +1,4 @@
-/* Tela de produtos (visual do protótipo) */
+/* tela de produtos (visual do prototipo) */
 .abas { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .aba { padding: 10px 22px; border-radius: 999px; border: 1.5px solid #DCD3C8; background: #fff; font-weight: 700; cursor: pointer; font-family: var(--fonte-texto); min-height: 46px; color: var(--suave); transition: all .15s; }
 .aba:hover { border-color: var(--brasa); color: var(--brasa); }
@@ -17,7 +17,7 @@
 .produto-detalhe { font-size: 13px; }
 .produto-acoes { display: flex; flex-direction: column; gap: 8px; }
 
-/* Editor de foto dentro do modal */
+/* editor de foto dentro do modal */
 .foto-editor { display: flex; gap: 14px; align-items: flex-start; }
 .foto-prev { width: 96px; height: 96px; border-radius: 14px; background: #F7F1E9; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; border: 1.5px dashed #D9CEC1; }
 .foto-prev img { width: 100%; height: 100%; object-fit: cover; }

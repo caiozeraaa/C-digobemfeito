@@ -4,7 +4,7 @@ import Icone, { type NomeIcone } from '../comum/Icone'
 
 interface ItemMenu { caminho: string; rotulo: string; icone: NomeIcone; soAdmin?: boolean }
 
-// Itens do menu. Os marcados com soAdmin só aparecem para o Administrador.
+// itens do menu. os marcados com soadmin so aparecem para o administrador.
 const itens: ItemMenu[] = [
   { caminho: '/painel', rotulo: 'Painel', icone: 'painel', soAdmin: true },
   { caminho: '/atendimento', rotulo: 'Atendimento', icone: 'atendimento' },
@@ -16,7 +16,7 @@ const itens: ItemMenu[] = [
   { caminho: '/configuracoes', rotulo: 'Configurações', icone: 'configuracoes', soAdmin: true },
 ]
 
-// "Ana Souza" -> "AS"
+// "ana souza" -> "as"
 function iniciais(nome: string) {
   return nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join('')
 }

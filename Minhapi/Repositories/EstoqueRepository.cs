@@ -7,8 +7,8 @@ namespace Minhaapi.Repositories;
 
 public interface IEstoqueRepository
 {
-    // Só adiciona ao contexto: quem grava é o Salvar() de quem chamou (a venda ou a movimentação manual),
-    // assim o histórico entra na MESMA transação da mudança de estoque.
+    // so adiciona ao contexto: quem grava e o salvar() de quem chamou (a venda ou a movimentacao manual),
+    // assim o historico entra na mesma transacao da mudanca de estoque.
     void Registrar(MovimentacaoEstoque movimentacao);
     List<MovimentacaoEstoqueResponse> Listar(int? produtoId, DateTime inicio, DateTime fim, int limite);
     void Salvar();
@@ -23,7 +23,7 @@ public class EstoqueRepository : IEstoqueRepository
 
     public void Registrar(MovimentacaoEstoque movimentacao) => _db.MovimentacoesEstoque.Add(movimentacao);
 
-    // Junta produto, usuário e venda numa consulta só (LEFT JOIN na venda, que é opcional)
+    // junta produto, usuario e venda numa consulta so (left join na venda, que e opcional)
     public List<MovimentacaoEstoqueResponse> Listar(int? produtoId, DateTime inicio, DateTime fim, int limite)
     {
         var consulta = _db.MovimentacoesEstoque.AsNoTracking()

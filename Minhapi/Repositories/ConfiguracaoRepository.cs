@@ -15,7 +15,7 @@ public class ConfiguracaoRepository : IConfiguracaoRepository
 
     public ConfiguracaoRepository(AppDbContext context) => _context = context;
 
-    // A tabela tem uma linha só (id = 1). Se ainda não existir, devolve os valores padrão.
+    // a tabela tem uma linha so (id = 1). se ainda nao existir, devolve os valores padrao.
     public Configuracao Obter()
         => _context.Configuracoes.FirstOrDefault(c => c.Id == 1) ?? new Configuracao();
 

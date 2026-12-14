@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import MenuLateral from './MenuLateral'
 
-// Moldura das telas internas: menu à esquerda e a tela atual (Outlet) à direita.
+// moldura das telas internas: menu a esquerda e a tela atual (outlet) a direita.
 function AppLayout() {
   return (
     <div className="app">

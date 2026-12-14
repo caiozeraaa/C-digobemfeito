@@ -4,7 +4,7 @@ import type { AvisoPainel } from '../types/Painel'
 
 export type EstadoConexao = 'conectando' | 'ao-vivo' | 'reconectando'
 
-// Endereço do hub: o mesmo servidor da API, mas em /hubs/painel (fora do /api)
+// endereco do hub: o mesmo servidor da api, mas em /hubs/painel (fora do /api)
 const URL_HUB = (import.meta.env.VITE_API_URL || 'http://localhost:5085/api').replace(/\/api\/?$/, '') + '/hubs/painel'
 
 function tokenAtual(): string {
@@ -12,20 +12,20 @@ function tokenAtual(): string {
   return auth ? JSON.parse(auth).token : ''
 }
 
-// Liga o painel ao SignalR: cada vez que o servidor avisa (venda paga, cancelada, estornada
-// ou bebida no estoque mínimo), chama aoAvisar. Devolve o estado da conexão para a tela mostrar.
+// liga o painel ao signalr: cada vez que o servidor avisa (venda paga, cancelada, estornada
+// ou bebida no estoque minimo), chama aoavisar. devolve o estado da conexao para a tela mostrar.
 export function usePainelTempoReal(aoAvisar: (aviso: AvisoPainel) => void): EstadoConexao {
   const [estado, setEstado] = useState<EstadoConexao>('conectando')
 
-  // Guarda sempre a versão mais nova do callback sem reconectar a cada renderização
+  // guarda sempre a versao mais nova do callback sem reconectar a cada renderizacao
   const callback = useRef(aoAvisar)
   useEffect(() => { callback.current = aoAvisar }, [aoAvisar])
 
   useEffect(() => {
     const conexao = new HubConnectionBuilder()
-      // O WebSocket não aceita cabeçalho Authorization: o token vai na URL e a API lê só em /hubs
+      // o websocket nao aceita cabecalho authorization: o token vai na url e a api le so em /hubs
       .withUrl(URL_HUB, { accessTokenFactory: tokenAtual })
-      // Caiu a rede ou reiniciou a API? Tenta de novo: na hora, 2 s, 5 s e depois a cada 10 s, sem desistir
+      // caiu a rede ou reiniciou a api? tenta de novo: na hora, 2 s, 5 s e depois a cada 10 s, sem desistir
       .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (c) => [0, 2000, 5000][c.previousRetryCount] ?? 10000 })
       .configureLogging(LogLevel.None) // o estado aparece na tela; sem poluir o console
       .build()
@@ -36,8 +36,8 @@ export function usePainelTempoReal(aoAvisar: (aviso: AvisoPainel) => void): Esta
 
     let encerrado = false
     let espera: ReturnType<typeof setTimeout> | undefined
-    // A reconexão automática só vale depois da 1ª conexão. Se a API estiver desligada
-    // quando a tela abrir, tentamos de novo a cada 5 s até conseguir.
+    // a reconexao automatica so vale depois da 1a conexao. se a api estiver desligada
+    // quando a tela abrir, tentamos de novo a cada 5 s ate conseguir.
     async function conectar() {
       try {
         await conexao.start()
@@ -49,7 +49,7 @@ export function usePainelTempoReal(aoAvisar: (aviso: AvisoPainel) => void): Esta
     conexao.onclose(() => { if (!encerrado) { setEstado('reconectando'); espera = setTimeout(conectar, 5000) } })
     conectar()
 
-    // Ao sair da tela: fecha a conexão (e cancela uma tentativa agendada)
+    // ao sair da tela: fecha a conexao (e cancela uma tentativa agendada)
     return () => {
       encerrado = true
       clearTimeout(espera)

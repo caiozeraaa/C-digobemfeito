@@ -12,9 +12,9 @@ interface Props {
   ocupado: boolean
 }
 
-// Coluna da esquerda: atendimentos em andamento (Aberta e Apresentada)
+// coluna da esquerda: atendimentos em andamento (aberta e apresentada)
 function ListaAtendimentos({ abertas, selecionadaId, busca, aoBuscar, aoSelecionar, aoNovo, ocupado }: Props) {
-  // Busca pelo número (#012 ou 12) ou pela ficha, entre os atendimentos abertos
+  // busca pelo numero (#012 ou 12) ou pela ficha, entre os atendimentos abertos
   const termo = busca.trim().replace('#', '')
   const lista = termo === ''
     ? abertas

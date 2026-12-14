@@ -14,7 +14,7 @@ export const rotuloForma = (f: string | null | undefined) =>
 export interface ItemVenda {
   id: number
   produtoId: number
-  itemPaiId: number | null // a proteína extra aponta para a refeição
+  itemPaiId: number | null // a proteina extra aponta para a refeicao
   categoria: 'Refeicao' | 'Proteina' | 'Bebida'
   nome: string
   precoUnitario: number
@@ -40,7 +40,7 @@ export interface Estorno {
   criadoEm: string
 }
 
-// Tudo que envolve dinheiro (total, troco) vem calculado pela API
+// tudo que envolve dinheiro (total, troco) vem calculado pela api
 export interface Venda {
   id: number
   numero: number
@@ -48,7 +48,7 @@ export interface Venda {
   dataOperacional: string
   ficha: number | null
   clienteId: number | null
-  clienteNome: string | null // null = Balcão
+  clienteNome: string | null // null = balcao
   status: StatusVenda
   total: number
   formaPagamento: FormaPagamento | null
@@ -67,7 +67,7 @@ export interface Venda {
   estorno: Estorno | null
 }
 
-// Motivo e, quando a regra exige, e-mail e senha do Administrador
+// motivo e, quando a regra exige, e-mail e senha do administrador
 export interface Autorizacao {
   motivo?: string
   emailAdministrador?: string

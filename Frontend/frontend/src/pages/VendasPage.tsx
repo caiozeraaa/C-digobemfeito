@@ -15,7 +15,7 @@ import '../styles/atendimento.css'
 type Periodo = 'hoje' | '7' | '30' | 'personalizado'
 const STATUS: StatusVenda[] = ['Aberta', 'Apresentada', 'Paga', 'Cancelada', 'Estornada']
 
-// Histórico de vendas (Caixa e Administrador)
+// historico de vendas (caixa e administrador)
 function VendasPage() {
   const mostrarToast = useToast()
   const [periodo, setPeriodo] = useState<Periodo>('hoje')
@@ -31,7 +31,7 @@ function VendasPage() {
   const [estornando, setEstornando] = useState(false)
   const [devolverEstoque, setDevolverEstoque] = useState(false)
 
-  // Filtros → período em datas no formato da API (o mesmo filtro serve para a lista e para o CSV)
+  // filtros → periodo em datas no formato da api (o mesmo filtro serve para a lista e para o csv)
   const filtro = useMemo<FiltroVendas>(() => ({
     de: periodo === 'hoje' ? hojeIso() : periodo === '7' ? hojeIso(-6) : periodo === '30' ? hojeIso(-29) : de,
     ate: periodo === 'personalizado' ? ate : hojeIso(),
@@ -50,7 +50,7 @@ function VendasPage() {
     return () => { ativo = false; clearTimeout(espera) }
   }, [filtro, recarregar])
 
-  // Formatos de exportação com os mesmos filtros da tela. O resumo em PDF é só do Administrador.
+  // formatos de exportacao com os mesmos filtros da tela. o resumo em pdf e so do administrador.
   const { isAdmin } = useAuth()
   const opcoesExportar: OpcaoExportar[] = [
     { rotulo: 'Excel (.xlsx)', baixar: () => vendaService.exportar(filtro, 'xlsx') },

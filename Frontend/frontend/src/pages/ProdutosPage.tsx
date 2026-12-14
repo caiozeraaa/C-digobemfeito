@@ -18,13 +18,13 @@ const ABAS: { categoria: Categoria; rotulo: string; emoji: string }[] = [
   { categoria: 'Bebida', rotulo: 'Bebidas', emoji: '🥤' },
 ]
 
-// Modal aberto no momento (só um por vez)
+// modal aberto no momento (so um por vez)
 type ModalAberto =
   | { tipo: 'form'; produto: Produto | null }
   | { tipo: 'ativo'; produto: Produto }
   | null
 
-// Tela só do Administrador (a rota e a API conferem o perfil)
+// tela so do administrador (a rota e a api conferem o perfil)
 function ProdutosPage() {
   const mostrarToast = useToast()
   const [produtos, setProdutos] = useState<Produto[] | null>(null)
@@ -34,7 +34,7 @@ function ProdutosPage() {
   const [modal, setModal] = useState<ModalAberto>(null)
 
   useEffect(() => {
-    let ativo = true // ignora a resposta se a tela já foi fechada
+    let ativo = true // ignora a resposta se a tela ja foi fechada
     produtoService.listar()
       .then((lista) => { if (ativo) { setProdutos(lista); setErro(null) } })
       .catch((e) => { if (ativo) setErro(mensagemDeErro(e, 'Não foi possível carregar os produtos.')) })

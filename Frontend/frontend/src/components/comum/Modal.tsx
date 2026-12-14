@@ -7,7 +7,7 @@ interface Props {
   children: ReactNode
 }
 
-// Janela por cima da tela. Fecha no ✕, no Esc ou clicando fora.
+// janela por cima da tela. fecha no ✕, no esc ou clicando fora.
 function Modal({ titulo, subtitulo, aoFechar, children }: Props) {
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => { if (e.key === 'Escape') aoFechar() }

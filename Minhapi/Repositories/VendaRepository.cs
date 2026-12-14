@@ -11,9 +11,9 @@ public class FiltroVendas
     public DateOnly? Ate { get; set; }
     public string? Status { get; set; }
     public string? FormaPagamento { get; set; }
-    public string? Busca { get; set; }        // número do atendimento, ficha ou nome do cliente
-    public bool ApenasAbertas { get; set; }   // Aberta ou Apresentada, de qualquer dia
-    public int? Limite { get; set; } = 300;   // a tela mostra no máximo 300; a exportação usa null (sem limite)
+    public string? Busca { get; set; }        // numero do atendimento, ficha ou nome do cliente
+    public bool ApenasAbertas { get; set; }   // aberta ou apresentada, de qualquer dia
+    public int? Limite { get; set; } = 300;   // a tela mostra no maximo 300; a exportacao usa null (sem limite)
 }
 
 public interface IVendaRepository
@@ -38,14 +38,14 @@ public class VendaRepository : IVendaRepository
 
     public VendaRepository(AppDbContext db) => _db = db;
 
-    // Com rastreamento (sem AsNoTracking): o service altera a venda e os itens e depois chama Salvar()
+    // com rastreamento (sem asnotracking): o service altera a venda e os itens e depois chama salvar()
     public Venda? BuscarComItens(int id)
         => _db.Vendas.Include(v => v.Itens).Include(v => v.Cliente).FirstOrDefault(v => v.Id == id);
 
-    // Usado no início de TODA alteração de atendimento, já dentro da transação.
-    // SELECT ... FOR UPDATE trava a linha desta venda até o Commit: se dois pedidos mexerem
+    // usado no inicio de toda alteracao de atendimento, ja dentro da transacao.
+    // select ... for update trava a linha desta venda ate o commit: se dois pedidos mexerem
     // no mesmo atendimento ao mesmo tempo (dois cliques, dois caixas), o segundo espera o
-    // primeiro terminar e já enxerga os itens novos. Sem isso, um total poderia sobrescrever o outro.
+    // primeiro terminar e ja enxerga os itens novos. sem isso, um total poderia sobrescrever o outro.
     public Venda? TravarEBuscar(int id)
     {
         _db.Database.ExecuteSqlInterpolated($"SELECT id FROM vendas WHERE id = {id} FOR UPDATE");
@@ -70,7 +70,7 @@ public class VendaRepository : IVendaRepository
         if (!string.IsNullOrWhiteSpace(f.Busca))
         {
             var texto = f.Busca.Trim().TrimStart('#');
-            // Número: procura pelo número do atendimento ou pela ficha. Texto: pelo nome do cliente.
+            // numero: procura pelo numero do atendimento ou pela ficha. texto: pelo nome do cliente.
             consulta = int.TryParse(texto, out var numero)
                 ? consulta.Where(v => v.Numero == numero || v.Ficha == numero)
                 : consulta.Where(v => v.Cliente != null && v.Cliente.Nome.Contains(texto));
@@ -83,7 +83,7 @@ public class VendaRepository : IVendaRepository
     public int ProximoNumero(DateOnly data)
         => (_db.Vendas.Where(v => v.DataOperacional == data).Max(v => (int?)v.Numero) ?? 0) + 1;
 
-    // Uma ficha física não pode estar em dois atendimentos abertos ao mesmo tempo
+    // uma ficha fisica nao pode estar em dois atendimentos abertos ao mesmo tempo
     public bool FichaEmUso(int ficha, int? ignorarVendaId)
         => _db.Vendas.Any(v => v.Ficha == ficha
                             && (v.Status == StatusVenda.Aberta || v.Status == StatusVenda.Apresentada)
@@ -95,7 +95,7 @@ public class VendaRepository : IVendaRepository
         _db.SaveChanges();
     }
 
-    // Tira a venda da memória do EF (usado quando o INSERT falhou e vamos tentar de novo)
+    // tira a venda da memoria do ef (usado quando o insert falhou e vamos tentar de novo)
     public void Descartar(Venda venda) => _db.Entry(venda).State = EntityState.Detached;
 
     public Estorno? BuscarEstorno(int vendaId)

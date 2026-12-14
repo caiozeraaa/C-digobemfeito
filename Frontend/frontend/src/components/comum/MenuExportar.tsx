@@ -12,15 +12,15 @@ interface Props {
   desabilitado?: boolean
 }
 
-// Botão "Exportar" com a lista de formatos (Excel, CSV, PDF).
-// Enquanto o arquivo é gerado mostra "Gerando…"; se der erro, aparece um aviso com o motivo.
+// botao "exportar" com a lista de formatos (excel, csv, pdf).
+// enquanto o arquivo e gerado mostra "gerando…"; se der erro, aparece um aviso com o motivo.
 function MenuExportar({ opcoes, desabilitado }: Props) {
   const mostrarToast = useToast()
   const [aberto, setAberto] = useState(false)
   const [gerando, setGerando] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
 
-  // Fecha a lista ao clicar fora dela ou apertar Esc
+  // fecha a lista ao clicar fora dela ou apertar esc
   useEffect(() => {
     if (!aberto) return
     const aoClicar = (e: MouseEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false) }

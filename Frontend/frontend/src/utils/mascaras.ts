@@ -1,4 +1,4 @@
-// Máscaras só de exibição/digitação. O backend recebe e guarda apenas os dígitos.
+// mascaras so de exibicao/digitacao. o backend recebe e guarda apenas os digitos.
 export const apenasDigitos = (v: string | null | undefined) => String(v ?? '').replace(/\D/g, '')
 
 export function mascaraTelefone(v: string | null | undefined): string {

@@ -2,13 +2,13 @@ using Minhaapi.models;
 
 namespace Minhaapi.Data;
 
-// Histórico de 30 dias de vendas para o Painel do Dono ter o que mostrar na demonstração.
-// Roda só em Development e só num banco SEM vendas (não mistura com vendas de verdade).
-// Semente fixa no Random: o mesmo histórico em qualquer máquina.
-// Os valores seguem as mesmas regras da API: extras = max(0, proteínas − incluídas), total = soma dos itens ativos.
-// Observação: este histórico não mexe no estoque (o estoque do seed continua o da seção 4).
-// Cada dia tem o seu caixa: os dias passados ficam FECHADOS (com esperado, contado e diferença)
-// e o de hoje fica ABERTO, com os atendimentos em andamento da demonstração.
+// historico de 30 dias de vendas para o painel do dono ter o que mostrar na demonstracao.
+// roda so em development e so num banco sem vendas (nao mistura com vendas de verdade).
+// semente fixa no random: o mesmo historico em qualquer maquina.
+// os valores seguem as mesmas regras da api: extras = max(0, proteinas − incluidas), total = soma dos itens ativos.
+// observacao: este historico nao mexe no estoque (o estoque do seed continua o da secao 4).
+// cada dia tem o seu caixa: os dias passados ficam fechados (com esperado, contado e diferenca)
+// e o de hoje fica aberto, com os atendimentos em andamento da demonstracao.
 public static class SeedHistorico
 {
     private static readonly string[] MotivosCancelamento = { "Cliente desistiu", "Lançado no atendimento errado", "Cliente foi embora sem consumir" };
@@ -34,7 +34,7 @@ public static class SeedHistorico
 
         var clientes = db.Clientes.Where(c => c.Ativo).Select(c => c.Id).ToList();
         var rnd = new Random(2026);
-        var rndCaixa = new Random(77); // outro sorteio só para o caixa: o histórico de vendas continua o mesmo
+        var rndCaixa = new Random(77); // outro sorteio so para o caixa: o historico de vendas continua o mesmo
         var agora = DateTime.Now;
         var hoje = DateOnly.FromDateTime(agora);
         var totalVendas = 0;
@@ -46,13 +46,13 @@ public static class SeedHistorico
             var fimDeSemana = data.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
             var quantidade = ehHoje ? 22 : fimDeSemana ? rnd.Next(45, 61) : rnd.Next(25, 41);
 
-            // Hoje: vendas espalhadas nas últimas 3 horas (assim o "hoje" tem dados a qualquer hora que o seed rodar)
+            // hoje: vendas espalhadas nas ultimas 3 horas (assim o "hoje" tem dados a qualquer hora que o seed rodar)
             var horarios = Enumerable.Range(0, quantidade)
                 .Select(_ => ehHoje ? agora.AddMinutes(-rnd.Next(70, 180)) : Horario(rnd, data))
                 .OrderBy(h => h)
                 .ToList();
 
-            // O caixa do dia abre antes da primeira venda (hoje: antes das vendas das últimas 3 horas)
+            // o caixa do dia abre antes da primeira venda (hoje: antes das vendas das ultimas 3 horas)
             var caixaDoDia = new Caixa
             {
                 DataOperacional = data,
@@ -86,7 +86,7 @@ public static class SeedHistorico
                 vendasDoDia.Add(venda);
                 var lancamento = abertura.AddMinutes(rnd.Next(1, 6));
 
-                // Refeições (5% das vendas são só de bebidas)
+                // refeicoes (5% das vendas sao so de bebidas)
                 var qtdRefeicoes = rnd.NextDouble() < 0.05 ? 0 : Sortear(rnd, (1, 60), (2, 30), (3, 10));
                 for (var r = 0; r < qtdRefeicoes; r++)
                 {
@@ -98,7 +98,7 @@ public static class SeedHistorico
                     refeicoesComExtras.Add((venda, item, Math.Max(0, proteinas - (produto.ProteinasIncluidas ?? 0))));
                 }
 
-                // Bebidas: cada lançamento é uma linha
+                // bebidas: cada lancamento e uma linha
                 var linhasBebida = qtdRefeicoes == 0 ? rnd.Next(1, 3) : Sortear(rnd, (0, 30), (1, 45), (2, 20), (3, 5));
                 for (var b = 0; b < linhasBebida; b++)
                 {
@@ -106,7 +106,7 @@ public static class SeedHistorico
                     venda.Itens.Add(NovoItem(bebida, rnd.NextDouble() < 0.8 ? 1 : 2, lancamento.AddMinutes(rnd.Next(0, 20)), operador));
                 }
 
-                // Desfecho. Hoje forçamos alguns casos para as "Perdas de hoje" aparecerem na demo.
+                // desfecho. hoje forcamos alguns casos para as "perdas de hoje" aparecerem na demo.
                 var sorteio = rnd.NextDouble();
                 var desfecho = ehHoje && numero == 3 ? "removerAntes"
                     : ehHoje && numero == 7 ? "removerDepois"
@@ -123,7 +123,7 @@ public static class SeedHistorico
                     Remover(rnd, venda, desfecho == "removerDepois" ? apresentada.AddMinutes(1) : lancamento.AddMinutes(3),
                         operador, desfecho == "removerDepois" ? admin.Id : null);
 
-                // Total = soma dos itens ativos, com as proteínas extras que serão ligadas depois
+                // total = soma dos itens ativos, com as proteinas extras que serao ligadas depois
                 venda.Total = venda.Itens.Where(i => !i.Removido).Sum(i => i.Subtotal)
                     + refeicoesComExtras.Where(x => x.Venda == venda && !x.Refeicao.Removido).Sum(x => x.Extras * extra.Preco);
 
@@ -133,7 +133,7 @@ public static class SeedHistorico
                     venda.ApresentadaEm = rnd.NextDouble() < 0.5 ? apresentada : null;
                     venda.CanceladaEm = (venda.ApresentadaEm ?? lancamento).AddMinutes(rnd.Next(2, 10));
                     venda.CanceladaPorId = operador;
-                    venda.CancelamentoAutorizadoPorId = admin.Id; // com itens: sempre com o Administrador
+                    venda.CancelamentoAutorizadoPorId = admin.Id; // com itens: sempre com o administrador
                     venda.MotivoCancelamento = MotivosCancelamento[rnd.Next(MotivosCancelamento.Length)];
                 }
                 else
@@ -154,15 +154,15 @@ public static class SeedHistorico
                 totalVendas++;
             }
 
-            // 1º SaveChanges: gera os ids das refeições e das vendas do dia
+            // 1o savechanges: gera os ids das refeicoes e das vendas do dia
             db.SaveChanges();
 
-            // 2º: as proteínas extras apontam para a refeição (item_pai_id) e os estornos para a venda
+            // 2o: as proteinas extras apontam para a refeicao (item_pai_id) e os estornos para a venda
             foreach (var (venda, refeicao, extras) in refeicoesComExtras.Where(x => x.Extras > 0))
             {
                 var itemExtra = NovoItem(extra, extras, refeicao.LancadoEm, refeicao.LancadoPorId);
                 itemExtra.ItemPaiId = refeicao.Id;
-                // Se a refeição foi removida, a extra saiu junto (mesma ação)
+                // se a refeicao foi removida, a extra saiu junto (mesma acao)
                 itemExtra.Removido = refeicao.Removido;
                 itemExtra.RemovidoEm = refeicao.RemovidoEm;
                 itemExtra.RemovidoPorId = refeicao.RemovidoPorId;
@@ -183,7 +183,7 @@ public static class SeedHistorico
                 horarios[^1], ehHoje, agora, caixa.Id, admin.Id);
         }
 
-        // Dois atendimentos em andamento hoje, para a demonstração da tela de Atendimento
+        // dois atendimentos em andamento hoje, para a demonstracao da tela de atendimento
         var proximo = db.Vendas.Where(v => v.DataOperacional == hoje).Max(v => (int?)v.Numero) ?? 0;
         var lata = bebidas[0].Produto;
         var caixaHoje = db.Caixas.First(c => c.Status == StatusCaixa.Aberto);
@@ -202,8 +202,8 @@ public static class SeedHistorico
         logger.LogInformation("Seed: histórico de {Quantidade} vendas em 30 dias criado.", totalVendas + 2);
     }
 
-    // Sangria nos dias com bastante dinheiro, às vezes um suprimento (com o Administrador).
-    // Dias passados: fecha com o esperado da regra 29 e, em alguns dias, uma pequena diferença.
+    // sangria nos dias com bastante dinheiro, as vezes um suprimento (com o administrador).
+    // dias passados: fecha com o esperado da regra 29 e, em alguns dias, uma pequena diferenca.
     private static void FecharCaixaDoDia(AppDbContext db, Random rnd, Caixa caixa, List<Venda> vendas, List<Venda> estornadas,
         DateTime ultimaVenda, bool ehHoje, DateTime agora, int operador, int admin)
     {
@@ -234,7 +234,7 @@ public static class SeedHistorico
         db.SaveChanges();
     }
 
-    // 80% no almoço (11h–15h), 20% no jantar (18h–21h30)
+    // 80% no almoco (11h–15h), 20% no jantar (18h–21h30)
     private static DateTime Horario(Random rnd, DateOnly data)
     {
         var minutos = rnd.NextDouble() < 0.8 ? rnd.Next(11 * 60, 15 * 60) : rnd.Next(18 * 60, 21 * 60 + 30);
@@ -275,7 +275,7 @@ public static class SeedHistorico
         LancadoPorId = usuarioId,
     };
 
-    // Remove um item (nunca o último ativo). Depois do Receber vai com o Administrador e motivo.
+    // remove um item (nunca o ultimo ativo). depois do receber vai com o administrador e motivo.
     private static void Remover(Random rnd, Venda venda, DateTime quando, int operador, int? autorizadoPor)
     {
         var candidatos = venda.Itens.Where(i => !i.Removido).ToList();
@@ -289,7 +289,7 @@ public static class SeedHistorico
         item.MotivoRemocao = autorizadoPor != null || rnd.NextDouble() < 0.5 ? MotivosRemocao[rnd.Next(MotivosRemocao.Length)] : null;
     }
 
-    // 40% Pix, 25% crédito, 20% débito, 15% dinheiro (com troco calculado como na API)
+    // 40% pix, 25% credito, 20% debito, 15% dinheiro (com troco calculado como na api)
     private static void Pagar(Random rnd, Venda venda)
     {
         var forma = Sortear(rnd, (0, 40), (1, 25), (2, 20), (3, 15));

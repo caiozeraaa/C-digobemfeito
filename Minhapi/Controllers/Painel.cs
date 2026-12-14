@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Services;
 
-// Painel do Dono: só o Administrador
+// painel do dono: so o administrador
 [ApiController]
 [Route("api/painel")]
 [Authorize(Roles = Perfis.Administrador)]
@@ -18,11 +18,11 @@ public class PainelController : ControllerBase
         _exportacao = exportacao;
     }
 
-    // GET /api/painel?periodo=hoje | 7 | 30
+    // get /api/painel?periodo=hoje | 7 | 30
     [HttpGet]
     public IActionResult Obter([FromQuery] string? periodo) => Ok(_service.Montar(periodo));
 
-    // GET /api/painel/perdas/exportar?periodo=hoje | 7 | 30  → arquivo .csv com cada perda do período
+    // get /api/painel/perdas/exportar?periodo=hoje | 7 | 30  → arquivo .csv com cada perda do periodo
     [HttpGet("perdas/exportar")]
     public IActionResult ExportarPerdas([FromQuery] string? periodo)
     {

@@ -1,4 +1,4 @@
-// Espelham os DTOs de Models/CaixaDtos.cs (a API devolve em camelCase)
+// espelham os dtos de models/caixadtos.cs (a api devolve em camelcase)
 
 export interface MovimentoCaixa {
   id: number
@@ -10,7 +10,7 @@ export interface MovimentoCaixa {
   criadoEm: string
 }
 
-// Linha do fechamento cego: o que aconteceu, SEM valores
+// linha do fechamento cego: o que aconteceu, sem valores
 export interface LancamentoCego {
   tipo: 'Venda' | 'Estorno'
   numero: string
@@ -19,7 +19,7 @@ export interface LancamentoCego {
   formaPagamento: string | null
 }
 
-// O que o operador vê do caixa aberto (nada que revele o total esperado da gaveta)
+// o que o operador ve do caixa aberto (nada que revele o total esperado da gaveta)
 export interface CaixaAtual {
   aberto: boolean
   id: number | null
@@ -44,7 +44,7 @@ export interface ComposicaoEsperado {
   esperado: number
 }
 
-// Caixa com valores: resultado do fechamento e histórico (Administrador)
+// caixa com valores: resultado do fechamento e historico (administrador)
 export interface Caixa {
   id: number
   dataOperacional: string

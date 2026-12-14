@@ -2,11 +2,11 @@ using Minhaapi.models;
 using Minhaapi.Repositories;
 using Minhaapi.Services;
 
-// Regras dos produtos:
-// - cada categoria tem seus campos (refeição: proteínas incluídas; bebida: estoque e mínimo);
-// - só pode existir UM produto ativo na categoria Proteína (a "Proteína extra"),
-//   porque é ele que a venda usa para cobrar as proteínas a mais;
-// - produto nunca é apagado (pode ter vendas): é desativado.
+// regras dos produtos:
+// - cada categoria tem seus campos (refeicao: proteinas incluidas; bebida: estoque e minimo);
+// - so pode existir um produto ativo na categoria proteina (a "proteina extra"),
+//   porque e ele que a venda usa para cobrar as proteinas a mais;
+// - produto nunca e apagado (pode ter vendas): e desativado.
 public class ProdutoService : IProdutoService
 {
     private readonly IProdutoRepository _repo;
@@ -32,12 +32,12 @@ public class ProdutoService : IProdutoService
         if (produto.Categoria == Categorias.Proteina && _repo.ExisteOutraProteinaAtiva(0))
             throw new ArgumentException("Já existe um produto ativo na categoria Proteína. Desative-o antes de criar outro.");
         _repo.Add(produto);
-        _estoque.RegistrarEstoqueInicial(produto, usuarioId); // o estoque do cadastro vira a 1ª entrada do histórico
+        _estoque.RegistrarEstoqueInicial(produto, usuarioId); // o estoque do cadastro vira a 1a entrada do historico
         return produto;
     }
 
-    // Editar NÃO muda o estoque de uma bebida: para isso existe a tela de Estoque (entrada, saída, ajuste),
-    // que deixa histórico. O estoque enviado aqui só vale se o produto está virando bebida agora.
+    // editar nao muda o estoque de uma bebida: para isso existe a tela de estoque (entrada, saida, ajuste),
+    // que deixa historico. o estoque enviado aqui so vale se o produto esta virando bebida agora.
     public Produto Atualizar(int id, ProdutoRequest req, int usuarioId)
     {
         var produto = _repo.GetById(id) ?? throw new KeyNotFoundException("Produto não encontrado.");
@@ -46,7 +46,7 @@ public class ProdutoService : IProdutoService
         PreencherEValidar(produto, req);
         if (produto.Ativo && produto.Categoria == Categorias.Proteina && _repo.ExisteOutraProteinaAtiva(id))
             throw new ArgumentException("Já existe outro produto ativo na categoria Proteína.");
-        _repo.Update(produto); // Foto, Ativo e estoque não mudam por aqui
+        _repo.Update(produto); // foto, ativo e estoque nao mudam por aqui
 
         var ehBebida = produto.Categoria == Categorias.Bebida;
         if (ehBebida && !eraBebida)
@@ -57,7 +57,7 @@ public class ProdutoService : IProdutoService
         else if (eraBebida && !ehBebida)
             _repo.DefinirEstoque(id, null);
         else if (ehBebida)
-            produto.Estoque = estoqueAntes; // devolve o estoque real, não o que veio no formulário
+            produto.Estoque = estoqueAntes; // devolve o estoque real, nao o que veio no formulario
         return produto;
     }
 
@@ -71,7 +71,7 @@ public class ProdutoService : IProdutoService
         return produto;
     }
 
-    // Copia os dados do pedido para o produto, conferindo as regras de cada categoria.
+    // copia os dados do pedido para o produto, conferindo as regras de cada categoria.
     private static void PreencherEValidar(Produto produto, ProdutoRequest req)
     {
         var nome = (req.Nome ?? "").Trim();
@@ -85,7 +85,7 @@ public class ProdutoService : IProdutoService
         produto.Categoria = req.Categoria;
         produto.Preco = Math.Round(req.Preco, 2);
 
-        // Zera os campos que não pertencem à categoria, para não sobrar lixo no banco
+        // zera os campos que nao pertencem a categoria, para nao sobrar lixo no banco
         produto.ProteinasIncluidas = null;
         produto.Estoque = null;
         produto.EstoqueMinimo = null;
@@ -105,8 +105,8 @@ public class ProdutoService : IProdutoService
         }
     }
 
-    // Salva a nova foto; se o banco falhar, apaga o arquivo novo (para não sobrar arquivo órfão).
-    // Só depois de tudo certo apaga a foto antiga.
+    // salva a nova foto; se o banco falhar, apaga o arquivo novo (para nao sobrar arquivo orfao).
+    // so depois de tudo certo apaga a foto antiga.
     public async Task<string> SalvarFoto(int id, IFormFile arquivo)
     {
         var produto = _repo.GetById(id) ?? throw new KeyNotFoundException("Produto não encontrado.");

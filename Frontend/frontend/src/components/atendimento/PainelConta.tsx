@@ -7,7 +7,7 @@ import type { ItemVenda, Venda } from '../../types/Venda'
 
 interface Props {
   venda: Venda
-  produtos: Produto[] // só os ativos
+  produtos: Produto[] // so os ativos
   venderSemEstoque: boolean
   ocupado: boolean
   aoAdicionarRefeicao: (produtoId: number, proteinas: number) => Promise<void>
@@ -20,9 +20,9 @@ interface Props {
   aoCancelar: () => void
 }
 
-const MAX_PROTEINAS = 20 // o mesmo limite da API
+const MAX_PROTEINAS = 20 // o mesmo limite da api
 
-// A conta do atendimento selecionado: lançar refeição e bebidas, ver itens e fechar.
+// a conta do atendimento selecionado: lancar refeicao e bebidas, ver itens e fechar.
 function PainelConta(props: Props) {
   const { venda, produtos, venderSemEstoque, ocupado } = props
   const refeicoes = produtos.filter((p) => p.categoria === 'Refeicao').sort((a, b) => a.preco - b.preco)
@@ -30,11 +30,11 @@ function PainelConta(props: Props) {
   const proteinaExtra = produtos.find((p) => p.categoria === 'Proteina')
 
   const [refeicaoId, setRefeicaoId] = useState<number | null>(null)
-  const [contadas, setContadas] = useState<number | null>(null) // null = as incluídas na refeição
+  const [contadas, setContadas] = useState<number | null>(null) // null = as incluidas na refeicao
   const refeicao = refeicoes.find((r) => r.id === refeicaoId) ?? refeicoes[0] ?? null
   const incluidas = refeicao?.proteinasIncluidas ?? 0
   const proteinas = contadas ?? incluidas
-  // Só uma PRÉVIA para o caixa: quem calcula e cobra as extras é a API
+  // so uma previa para o caixa: quem calcula e cobra as extras e a api
   const extrasPrevia = Math.max(0, proteinas - incluidas)
 
   const aberta = venda.status === 'Aberta'

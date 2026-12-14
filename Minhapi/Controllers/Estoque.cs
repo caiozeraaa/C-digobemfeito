@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Services;
 
-// Movimentações manuais de estoque e histórico: só o Administrador (regra 23).
-// As automáticas (venda, devolução) acontecem dentro do atendimento.
+// movimentacoes manuais de estoque e historico: so o administrador (regra 23).
+// as automaticas (venda, devolucao) acontecem dentro do atendimento.
 [ApiController]
 [Route("api/estoque")]
 [Authorize(Roles = Perfis.Administrador)]
@@ -17,7 +17,7 @@ public class EstoqueController : ControllerBase
 
     private int UsuarioId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    // GET /api/estoque/movimentacoes?produtoId=4&de=2026-11-06&ate=2026-12-05
+    // get /api/estoque/movimentacoes?produtoid=4&de=2026-11-06&ate=2026-12-05
     [HttpGet("movimentacoes")]
     public IActionResult Historico([FromQuery] int? produtoId, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate)
     {
@@ -25,7 +25,7 @@ public class EstoqueController : ControllerBase
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
-    // POST /api/estoque/movimentacoes  { produtoId, tipo: Entrada|Saida|Ajuste, quantidade, motivo }
+    // post /api/estoque/movimentacoes  { produtoid, tipo: entrada|saida|ajuste, quantidade, motivo }
     [HttpPost("movimentacoes")]
     public IActionResult Movimentar([FromBody] MovimentarEstoqueRequest req)
     {

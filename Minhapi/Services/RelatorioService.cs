@@ -8,8 +8,8 @@ public interface IRelatorioService
     ResumoVendas ResumoVendas(DateOnly? de, DateOnly? ate);
 }
 
-// Junta os números do resumo de vendas. Reaproveita as consultas do Painel (IPainelRepository)
-// e as perdas do PainelService: assim o relatório e o Painel nunca divergem.
+// junta os numeros do resumo de vendas. reaproveita as consultas do painel (ipainelrepository)
+// e as perdas do painelservice: assim o relatorio e o painel nunca divergem.
 public class RelatorioService : IRelatorioService
 {
     private readonly IPainelRepository _painelRepo;
@@ -27,7 +27,7 @@ public class RelatorioService : IRelatorioService
 
     public ResumoVendas ResumoVendas(DateOnly? de, DateOnly? ate)
     {
-        // Sem datas: o dia operacional (o mesmo "hoje" do Painel)
+        // sem datas: o dia operacional (o mesmo "hoje" do painel)
         var inicio = de ?? ate ?? _caixa.DiaOperacional();
         var fim = ate ?? inicio;
         if (fim < inicio) throw new ArgumentException("A data final não pode ser antes da inicial.");

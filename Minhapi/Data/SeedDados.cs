@@ -2,12 +2,12 @@ using Minhaapi.models;
 
 namespace Minhaapi.Data;
 
-// Dados iniciais para o sistema funcionar numa máquina nova.
-// Roda só em Development (ver Program.cs) e é idempotente:
-// antes de inserir, confere se o dado já existe, então rodar de novo não duplica nada.
+// dados iniciais para o sistema funcionar numa maquina nova.
+// roda so em development (ver program.cs) e e idempotente:
+// antes de inserir, confere se o dado ja existe, entao rodar de novo nao duplica nada.
 public static class SeedDados
 {
-    // Senha de TESTE, documentada no README. Não é segredo: só existe no banco local de desenvolvimento.
+    // senha de teste, documentada no readme. nao e segredo: so existe no banco local de desenvolvimento.
     public const string SenhaTeste = "123456";
 
     public static void Executar(AppDbContext db, ILogger logger, string pastaProjeto)
@@ -18,16 +18,16 @@ public static class SeedDados
         GarantirProdutos(db, logger, pastaProjeto);
         GarantirClientes(db, logger);
         GarantirHistoricoEstoque(db);
-        SeedHistorico.Executar(db, logger); // 30 dias de vendas e caixas, só num banco sem vendas
+        SeedHistorico.Executar(db, logger); // 30 dias de vendas e caixas, so num banco sem vendas
     }
 
-    // O estoque das bebidas do seed aparece no histórico como a primeira entrada (só se o histórico estiver vazio)
+    // o estoque das bebidas do seed aparece no historico como a primeira entrada (so se o historico estiver vazio)
     private static void GarantirHistoricoEstoque(AppDbContext db)
     {
         if (db.MovimentacoesEstoque.Any()) return;
         var admin = db.Usuarios.FirstOrDefault(u => u.Email == "admin@churrascaria.com");
         if (admin == null) return;
-        var quando = DateTime.Now.Date.AddDays(-29).AddHours(8); // antes do 1º caixa do histórico e dentro da janela de 30 dias
+        var quando = DateTime.Now.Date.AddDays(-29).AddHours(8); // antes do 1o caixa do historico e dentro da janela de 30 dias
         foreach (var bebida in db.Produtos.Where(p => p.Categoria == Categorias.Bebida && p.Estoque > 0).ToList())
             db.MovimentacoesEstoque.Add(new MovimentacaoEstoque
             {
@@ -37,8 +37,8 @@ public static class SeedDados
         db.SaveChanges();
     }
 
-    // Cria o usuário de teste se ele não existir.
-    // Se já existir com outro perfil (bancos criados antes da coluna perfil), corrige o perfil.
+    // cria o usuario de teste se ele nao existir.
+    // se ja existir com outro perfil (bancos criados antes da coluna perfil), corrige o perfil.
     private static void GarantirUsuario(AppDbContext db, ILogger logger, string nome, string email, string perfil)
     {
         var usuario = db.Usuarios.FirstOrDefault(u => u.Email == email);
@@ -48,7 +48,7 @@ public static class SeedDados
             {
                 Nome = nome,
                 Email = email,
-                // Nunca gravamos a senha pura: só o hash BCrypt.
+                // nunca gravamos a senha pura: so o hash bcrypt.
                 SenhaHash = BCrypt.Net.BCrypt.HashPassword(SenhaTeste),
                 Perfil = perfil,
                 Ativo = true
@@ -70,7 +70,7 @@ public static class SeedDados
         db.SaveChanges();
     }
 
-    // Preços da seção 4: refeição R$ 20 e marmita R$ 21 com até 3 proteínas; proteína extra R$ 5.
+    // precos da secao 4: refeicao r$ 20 e marmita r$ 21 com ate 3 proteinas; proteina extra r$ 5.
     private static void GarantirProdutos(AppDbContext db, ILogger logger, string pastaProjeto)
     {
         var produtos = new (Produto Produto, string Foto)[]
@@ -91,7 +91,7 @@ public static class SeedDados
 
         foreach (var (produto, foto) in produtos)
         {
-            // A pasta uploads/ não vai para o Git: num clone novo as fotos do seed são copiadas de SeedData/fotos
+            // a pasta uploads/ nao vai para o git: num clone novo as fotos do seed sao copiadas de seeddata/fotos
             var nomeArquivo = "seed-" + foto;
             var arquivoDestino = Path.Combine(destino, nomeArquivo);
             var arquivoOrigem = Path.Combine(origem, foto);
@@ -108,8 +108,8 @@ public static class SeedDados
         db.SaveChanges();
     }
 
-    // Clientes de exemplo (os mesmos do protótipo). Telefone guardado só com dígitos.
-    // E-mails em example.com, domínio reservado que não entrega para ninguém: com o e-mail
+    // clientes de exemplo (os mesmos do prototipo). telefone guardado so com digitos.
+    // e-mails em example.com, dominio reservado que nao entrega para ninguem: com o e-mail
     // ligado de verdade, a demo nunca manda comprovante para uma pessoa real por engano.
     private static void GarantirClientes(AppDbContext db, ILogger logger)
     {

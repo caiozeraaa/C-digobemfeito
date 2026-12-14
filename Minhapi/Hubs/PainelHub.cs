@@ -4,9 +4,9 @@ using Minhaapi.models;
 
 namespace Minhaapi.Hubs;
 
-// Canal de tempo real do Painel do Dono (endereço /hubs/painel).
-// Só o Administrador conecta: o token JWT é conferido na conexão, igual às rotas da API.
-// O hub não tem métodos: quem fala é o servidor (NotificacaoService), o navegador só escuta.
+// canal de tempo real do painel do dono (endereco /hubs/painel).
+// so o administrador conecta: o token jwt e conferido na conexao, igual as rotas da api.
+// o hub nao tem metodos: quem fala e o servidor (notificacaoservice), o navegador so escuta.
 [Authorize(Roles = Perfis.Administrador)]
 public class PainelHub : Hub
 {

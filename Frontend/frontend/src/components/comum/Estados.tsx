@@ -1,4 +1,4 @@
-// Os três estados de uma lista: carregando, vazia e com erro (visual do protótipo).
+// os tres estados de uma lista: carregando, vazia e com erro (visual do prototipo).
 
 export function Carregando({ texto = 'Carregando…' }: { texto?: string }) {
   return (

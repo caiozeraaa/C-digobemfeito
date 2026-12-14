@@ -10,14 +10,14 @@ import { telaInicial } from '../utils/rotas'
 import type { LoginResponse } from '../types/Auth'
 import '../styles/login.css'
 
-// Usuários de teste do seed. A caixa com eles só aparece em desenvolvimento
-// (import.meta.env.DEV é falso no build de produção).
+// usuarios de teste do seed. a caixa com eles so aparece em desenvolvimento
+// (import.meta.env.dev e falso no build de producao).
 const credenciaisDemo = [
   { perfil: 'Administrador', email: 'admin@churrascaria.com', classe: 'admin', sigla: 'AS' },
   { perfil: 'Caixa', email: 'caixa@churrascaria.com', classe: 'caixa', sigla: 'BL' },
 ]
 
-// Minutos que faltam para o código vencer (arredonda para cima, nunca negativo)
+// minutos que faltam para o codigo vencer (arredonda para cima, nunca negativo)
 const minutosRestantes = (expiraEm: string | null | undefined) =>
   expiraEm ? Math.max(0, Math.ceil((new Date(expiraEm).getTime() - Date.now()) / 60000)) : 0
 
@@ -26,12 +26,12 @@ function LoginPage() {
   const [senha, setSenha] = useState('')
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
-  // 2FA do Administrador: depois da senha, a tela pede o código que chegou por e-mail
+  // 2fa do administrador: depois da senha, a tela pede o codigo que chegou por e-mail
   const [desafio, setDesafio] = useState<LoginResponse | null>(null)
   const [codigo, setCodigo] = useState('')
   const [minutos, setMinutos] = useState(0)
 
-  // Contador "expira em N min" (só enquanto a tela do código está aberta)
+  // contador "expira em n min" (so enquanto a tela do codigo esta aberta)
   useEffect(() => {
     if (!desafio) return
     const id = window.setInterval(() => setMinutos(minutosRestantes(desafio.expiraEm)), 1000)
@@ -42,7 +42,7 @@ function LoginPage() {
   const mostrarToast = useToast()
   const navigate = useNavigate()
 
-  // Já logado? Vai direto para a tela inicial do perfil.
+  // ja logado? vai direto para a tela inicial do perfil.
   if (user) return <Navigate to={telaInicial(user.perfil)} replace />
 
   function concluir(resposta: LoginResponse) {
@@ -51,7 +51,7 @@ function LoginPage() {
     navigate(telaInicial(resposta.perfil), { replace: true })
   }
 
-  // 1º passo (e também o "Reenviar código": um login novo gera um código novo e invalida o anterior)
+  // 1o passo (e tambem o "reenviar codigo": um login novo gera um codigo novo e invalida o anterior)
   const enviarCredenciais = async (reenvio = false) => {
     setErro('')
     setCarregando(true)
@@ -81,7 +81,7 @@ function LoginPage() {
     enviarCredenciais()
   }
 
-  // 2º passo do Administrador
+  // 2o passo do administrador
   const confirmarCodigo = async (e: FormEvent) => {
     e.preventDefault()
     if (!desafio?.desafioId) return
@@ -96,7 +96,7 @@ function LoginPage() {
     } catch (error) {
       setErro(mensagemDeErro(error, 'Código inválido.'))
       setCodigo('')
-      // Tentativas esgotadas ou código já usado: só um login novo resolve
+      // tentativas esgotadas ou codigo ja usado: so um login novo resolve
       if (axios.isAxiosError(error) && (error.response?.data as { voltarAoLogin?: boolean } | undefined)?.voltarAoLogin) {
         setDesafio(null)
         setSenha('')
@@ -116,7 +116,7 @@ function LoginPage() {
     <div className="login-pagina">
       <div className="login-shell">
         <div className="login-brand">
-          {/* brasas animadas (só decoração) */}
+          {/* brasas animadas (so decoracao) */}
           <i /><i /><i /><i /><i /><i />
           <div className="brand-logo"><Icone nome="chama" tamanho={34} /></div>
           <h1>Sabor <em>e</em> Brasa</h1>

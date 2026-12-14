@@ -7,7 +7,7 @@ import { mensagemDeErro } from '../utils/erros'
 import { lerValor } from '../utils/formatadores'
 import '../styles/caixa.css'
 
-// Regras do dia a dia que o dono pode mudar (só Administrador). Valem na hora, para todos.
+// regras do dia a dia que o dono pode mudar (so administrador). valem na hora, para todos.
 function ConfiguracoesPage() {
   const mostrarToast = useToast()
   const [config, setConfig] = useState<Configuracao | null>(null)

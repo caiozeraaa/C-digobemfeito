@@ -1,9 +1,9 @@
 /* ==========================================================
-   TEMA "SABOR E BRASA"
-   Estilos globais vindos do protótipo (C:\dev\prototipo\index.html).
-   Aqui ficam só as peças usadas em várias telas: cores, botões,
-   formulários, modal, tabelas, menu e avisos.
-   O CSS específico de cada tela fica no arquivo .css da própria tela.
+   tema "sabor e brasa"
+   estilos globais vindos do prototipo (c:\dev\prototipo\index.html).
+   aqui ficam so as pecas usadas em varias telas: cores, botoes,
+   formularios, modal, tabelas, menu e avisos.
+   o css especifico de cada tela fica no arquivo .css da propria tela.
    ========================================================== */
 
 *,
@@ -13,7 +13,7 @@
 }
 
 :root {
-  /* Paleta: carvão (fundo escuro), brasa (laranja da marca) e cores de estado */
+  /* paleta: carvao (fundo escuro), brasa (laranja da marca) e cores de estado */
   --carvao: #1F1B18;
   --carvao2: #2A2420;
   --fundo: #FAF7F2;
@@ -75,7 +75,7 @@ input::placeholder { color: #A8A099; }
 .texto-vermelho { color: var(--vermelho); font-weight: 700; }
 .texto-ambar { color: var(--ambar); font-weight: 700; }
 
-/* ===== Botões ===== */
+/* ===== botoes ===== */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1.5px solid transparent; font-size: 15px; font-weight: 700; cursor: pointer; font-family: var(--fonte-texto); transition: transform .12s, box-shadow .18s, background .18s, filter .18s; }
 .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none !important; }
 .btn:not(:disabled):active { transform: translateY(1px) scale(.99); }
@@ -99,7 +99,7 @@ input::placeholder { color: #A8A099; }
 .btn-link { background: none; border: none; color: var(--brasa); font-weight: 700; cursor: pointer; font-size: 14px; padding: 6px 10px; border-radius: 9px; min-height: 36px; font-family: var(--fonte-texto); transition: background .15s; }
 .btn-link:hover { background: var(--brasa-suave); }
 
-/* ===== Badges e chips ===== */
+/* ===== badges e chips ===== */
 .badge { display: inline-flex; align-items: center; padding: 4px 11px 4px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 7px; }
 .badge-aberta, .badge-inativo { background: #EEEBE6; color: #57534E; }
@@ -112,7 +112,7 @@ input::placeholder { color: #A8A099; }
 .chip-ativa { background: var(--grad-ember); color: #fff; border-color: transparent; box-shadow: 0 3px 10px rgba(194, 65, 12, .3); }
 .chip-ativa:hover { color: #fff; }
 
-/* ===== Estrutura: menu lateral + conteúdo ===== */
+/* ===== estrutura: menu lateral + conteudo ===== */
 .app { display: flex; min-height: 100vh; }
 .menu { width: 232px; background: linear-gradient(180deg, #221D19, var(--carvao) 30%); color: #D8D0C7; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; border-right: 1px solid rgba(255, 255, 255, .06); }
 .menu-logo { display: flex; gap: 12px; align-items: center; padding: 20px 18px; border-bottom: 1px solid rgba(255, 255, 255, .07); }
@@ -145,7 +145,7 @@ input::placeholder { color: #A8A099; }
 .ao-vivo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--verde); font-size: 13px; background: var(--verde-suave); padding: 8px 14px; border-radius: 999px; }
 .ao-vivo-dot { width: 9px; height: 9px; border-radius: 50%; background: #22C55E; animation: pulsar 1.6s infinite; }
 
-/* ===== Estados: carregando, vazio, erro ===== */
+/* ===== estados: carregando, vazio, erro ===== */
 .estado { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 44px 20px; color: var(--suave); text-align: center; }
 .estado-vazio { margin: auto 0; }
 .estado-erro { color: var(--vermelho); }
@@ -156,7 +156,7 @@ input::placeholder { color: #A8A099; }
 .alerta-ambar { background: var(--ambar-suave); color: var(--ambar); border: 1px solid #F2D8AC; margin: 12px 20px; box-shadow: 0 2px 8px rgba(180, 83, 9, .08); }
 .alerta-erro { background: var(--vermelho-suave); color: var(--vermelho); border: 1px solid #F3C6C6; margin: 10px 0; }
 
-/* ===== Formulários ===== */
+/* ===== formularios ===== */
 .campo { margin-bottom: 14px; }
 .campo label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #44403C; letter-spacing: .01em; }
 .campo input, .campo select { width: 100%; min-height: 47px; border: 1.5px solid #DCD3C8; border-radius: 11px; padding: 10px 12px; font-size: 15px; background-color: #fff; font-family: var(--fonte-texto); transition: border-color .15s, box-shadow .15s; }
@@ -168,7 +168,7 @@ input::placeholder { color: #A8A099; }
 .input-busca { min-height: 47px; border: 1.5px solid #DCD3C8; border-radius: 11px; padding: 10px 12px; font: inherit; background: #fff; flex: 1; min-width: 200px; transition: border-color .15s, box-shadow .15s; }
 .input-busca:focus { outline: none; border-color: var(--brasa); box-shadow: 0 0 0 3px rgba(194, 65, 12, .14); }
 
-/* ===== Modal ===== */
+/* ===== modal ===== */
 .overlay { position: fixed; inset: 0; background: rgba(31, 27, 24, .5); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 18px; animation: aparecer .18s ease-out; }
 .modal { background: #fff; border-radius: 18px; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; box-shadow: 0 30px 80px rgba(0, 0, 0, .4); animation: pop .22s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes pop { from { transform: translateY(16px) scale(.97); opacity: .5; } to { transform: none; opacity: 1; } }
@@ -182,7 +182,7 @@ input::placeholder { color: #A8A099; }
 .bloco-autorizacao { background: #FFF7ED; border: 1.5px dashed #F2C98F; border-radius: 13px; padding: 14px; margin: 6px 0 12px; }
 .autorizacao-titulo { font-weight: 800; color: var(--ambar); font-size: 13.5px; margin-bottom: 10px; }
 
-/* ===== Tabelas, filtros e painel lateral (drawer) ===== */
+/* ===== tabelas, filtros e painel lateral (drawer) ===== */
 .filtros { display: flex; gap: 10px; align-items: center; padding: 12px 16px; margin-bottom: 14px; flex-wrap: wrap; }
 .filtros select, .filtros input[type=date] { min-height: 47px; border: 1.5px solid #DCD3C8; border-radius: 11px; padding: 10px 12px; font: inherit; background-color: #fff; }
 .filtros select { padding-right: 36px; }
@@ -207,7 +207,7 @@ tbody tr.sel:focus-visible { outline-offset: -3px; }
 .drawer-rodape { padding: 14px 20px; border-top: 1px solid var(--borda); }
 .drawer h4 { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); font-weight: 800; }
 
-/* ===== Cartões de números e de gráficos (Painel e Caixa) ===== */
+/* ===== cartoes de numeros e de graficos (painel e caixa) ===== */
 .painel-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 14px; }
 .cartao-stat { background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 15px 16px; box-shadow: var(--sombra); display: flex; align-items: center; gap: 12px; animation: fadeUp .4s both; }
 .cartao-stat > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -227,7 +227,7 @@ tbody tr.sel:focus-visible { outline-offset: -3px; }
 .cartao-graf h3 { margin: 0 0 14px; font-size: 15px; font-family: var(--fonte-titulo); font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .cartao-graf h3::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--grad-ember); }
 
-/* ===== Avisos rápidos (toasts) ===== */
+/* ===== avisos rapidos (toasts) ===== */
 .toasts { position: fixed; right: 16px; top: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 300; max-width: 360px; pointer-events: none; }
 .toast { display: flex; gap: 11px; align-items: center; background: linear-gradient(160deg, #2A2420, #1F1B18); color: #fff; padding: 13px 17px; border-radius: 13px; box-shadow: 0 14px 34px rgba(0, 0, 0, .35); font-size: 14px; font-weight: 600; animation: entrarToast .25s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes entrarToast { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -237,10 +237,10 @@ tbody tr.sel:focus-visible { outline-offset: -3px; }
 .toast-alerta { border-left: 5px solid #FBBF24; }
 .toast-icone { width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .14); display: flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
 
-/* ===== Acesso negado ===== */
+/* ===== acesso negado ===== */
 .acesso-cartao { max-width: 420px; text-align: center; padding: 44px; display: flex; flex-direction: column; gap: 12px; align-items: center; border-radius: 20px; }
 
-/* ===== Telas menores: o menu vira uma barra no topo ===== */
+/* ===== telas menores: o menu vira uma barra no topo ===== */
 @media (max-width: 1000px) {
   .menu { position: sticky; top: 0; bottom: auto; width: 100%; flex-direction: row; align-items: center; border-right: none; }
   .menu-logo { border-bottom: none; padding: 10px 12px; }
@@ -261,16 +261,16 @@ tbody tr.sel:focus-visible { outline-offset: -3px; }
   .spinner { animation: girar .8s linear infinite !important; }
 }
 
-/* Texto só para leitores de tela (acessibilidade) */
+/* texto so para leitores de tela (acessibilidade) */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-/* ===== Menu "Exportar" (Excel, CSV, PDF) ===== */
+/* ===== menu "exportar" (excel, csv, pdf) ===== */
 .menu-exportar { position: relative; display: inline-block; }
 .menu-exportar-lista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px; margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 14px 34px rgba(31, 27, 24, .15); }
 .menu-exportar-lista button { width: 100%; text-align: left; padding: 10px 12px; border: none; background: none; border-radius: 8px; font: inherit; font-weight: 600; color: var(--texto); cursor: pointer; }
 .menu-exportar-lista button:hover, .menu-exportar-lista button:focus-visible { background: var(--brasa-suave); color: var(--brasa); }
 
-/* Botão dentro do aviso (ex.: comprovante depois do pagamento) e rodapé do painel lateral com dois botões */
+/* botao dentro do aviso (ex.: comprovante depois do pagamento) e rodape do painel lateral com dois botoes */
 .toast-acao { pointer-events: auto; margin-left: auto; flex-shrink: 0; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .toast-acao:hover:not(:disabled) { background: rgba(255, 255, 255, .2); }
 .drawer-rodape { display: flex; flex-direction: column; gap: 10px; }

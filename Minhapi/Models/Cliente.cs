@@ -1,7 +1,7 @@
 namespace Minhaapi.models;
 
-// Cliente é opcional na venda ("Balcão" quando vazio).
-// Obrigatórios: nome e telefone. O resto é opcional.
+// cliente e opcional na venda ("balcao" quando vazio).
+// obrigatorios: nome e telefone. o resto e opcional.
 public class Cliente
 {
     public int Id { get; set; }
@@ -17,7 +17,7 @@ public class Cliente
     public bool Ativo { get; set; } = true;
 }
 
-// O que o front envia para criar ou editar um cliente (sem Id e sem Ativo).
+// o que o front envia para criar ou editar um cliente (sem id e sem ativo).
 public class ClienteRequest
 {
     public string Nome { get; set; } = string.Empty;

@@ -3,11 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Repositories;
 
-// Configurações: poucas chaves e uma conferência simples de valores.
-// Por isso o controller fala direto com o repositório, sem um service no meio.
+// configuracoes: poucas chaves e uma conferencia simples de valores.
+// por isso o controller fala direto com o repositorio, sem um service no meio.
 [ApiController]
 [Route("api/configuracoes")]
-[Authorize] // ler: qualquer usuário logado (o atendimento precisa saber se a ficha é obrigatória)
+[Authorize] // ler: qualquer usuario logado (o atendimento precisa saber se a ficha e obrigatoria)
 public class ConfiguracaoController : ControllerBase
 {
     private readonly IConfiguracaoRepository _repo;
@@ -17,7 +17,7 @@ public class ConfiguracaoController : ControllerBase
     [HttpGet]
     public IActionResult Obter() => Ok(_repo.Obter());
 
-    [Authorize(Roles = Perfis.Administrador)] // mudar: só o dono
+    [Authorize(Roles = Perfis.Administrador)] // mudar: so o dono
     [HttpPut]
     public IActionResult Salvar([FromBody] Configuracao config)
     {

@@ -12,8 +12,8 @@ interface Props {
   aoConcluir: () => void // caixa fechado: a tela recarrega
 }
 
-// Fechamento CEGO (regra 28): o operador conta a gaveta e digita o valor ANTES de ver o esperado.
-// Esperado e diferença só aparecem na resposta da API, depois que o caixa já está fechado.
+// fechamento cego (regra 28): o operador conta a gaveta e digita o valor antes de ver o esperado.
+// esperado e diferenca so aparecem na resposta da api, depois que o caixa ja esta fechado.
 function ModalFecharCaixa({ caixa, aoFechar, aoConcluir }: Props) {
   const [contado, setContado] = useState('')
   const [erro, setErro] = useState<string | null>(null)

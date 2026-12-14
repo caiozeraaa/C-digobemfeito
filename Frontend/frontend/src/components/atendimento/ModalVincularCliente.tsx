@@ -16,7 +16,7 @@ function ModalVincularCliente({ aoEscolher, aoFechar }: Props) {
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  // Busca no servidor, só clientes ativos, esperando 300 ms sem digitar
+  // busca no servidor, so clientes ativos, esperando 300 ms sem digitar
   useEffect(() => {
     let ativo = true
     const espera = setTimeout(() => {

@@ -1,11 +1,11 @@
 namespace Minhaapi.models;
 
-// Erros de regra de negócio, cada um vira um código HTTP diferente no controller:
-//   ArgumentException          → 400  dado inválido ("informe a forma de pagamento")
-//   KeyNotFoundException       → 404  não existe ("atendimento não encontrado")
-//   RegraDeNegocioException    → 409  o pedido é válido, mas o estado atual não permite
-//                                     ("só dá para pagar depois do Receber", "estoque insuficiente")
-//   AutorizacaoNegadaException → 403  e-mail/senha do Administrador não conferem
+// erros de regra de negocio, cada um vira um codigo http diferente no controller:
+//   argumentexception          → 400  dado invalido ("informe a forma de pagamento")
+//   keynotfoundexception       → 404  nao existe ("atendimento nao encontrado")
+//   regradenegocioexception    → 409  o pedido e valido, mas o estado atual nao permite
+//                                     ("so da para pagar depois do receber", "estoque insuficiente")
+//   autorizacaonegadaexception → 403  e-mail/senha do administrador nao conferem
 public class RegraDeNegocioException : Exception
 {
     public RegraDeNegocioException(string mensagem) : base(mensagem) { }
@@ -16,8 +16,8 @@ public class AutorizacaoNegadaException : Exception
     public AutorizacaoNegadaException(string mensagem) : base(mensagem) { }
 }
 
-// 2FA: código errado, expirado, já usado ou tentativas esgotadas → 400.
-// VoltarAoLogin = true quando o desafio "morreu" e só um novo login gera outro código.
+// 2fa: codigo errado, expirado, ja usado ou tentativas esgotadas → 400.
+// voltaraologin = true quando o desafio "morreu" e so um novo login gera outro codigo.
 public class CodigoInvalidoException : Exception
 {
     public bool VoltarAoLogin { get; }
@@ -25,7 +25,7 @@ public class CodigoInvalidoException : Exception
         => VoltarAoLogin = voltarAoLogin;
 }
 
-// O código do 2FA não saiu por e-mail (SMTP fora do ar, rede bloqueada) → 503
+// o codigo do 2fa nao saiu por e-mail (smtp fora do ar, rede bloqueada) → 503
 public class EnvioDeEmailException : Exception
 {
     public EnvioDeEmailException(string mensagem) : base(mensagem) { }

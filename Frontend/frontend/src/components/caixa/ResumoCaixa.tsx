@@ -2,7 +2,7 @@ import { formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import type { Caixa } from '../../types/Caixa'
 import TabelaMovimentos from './TabelaMovimentos'
 
-// Diferença = contado − esperado. Zero: bateu; negativa: faltou dinheiro; positiva: sobrou.
+// diferenca = contado − esperado. zero: bateu; negativa: faltou dinheiro; positiva: sobrou.
 function classeDiferenca(d: number) {
   if (Math.abs(d) < 0.005) return 'dif-ok'
   return d < 0 ? 'dif-falta' : 'dif-sobra'
@@ -12,7 +12,7 @@ function textoDiferenca(d: number) {
   return d < 0 ? 'Faltou' : 'Sobrou'
 }
 
-// Mostra um caixa com valores (resultado do fechamento e detalhe do histórico)
+// mostra um caixa com valores (resultado do fechamento e detalhe do historico)
 function ResumoCaixa({ caixa }: { caixa: Caixa }) {
   const c = caixa.composicao
   return (

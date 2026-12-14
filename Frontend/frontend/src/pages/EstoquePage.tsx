@@ -18,7 +18,7 @@ function situacao(b: Produto) {
   return <span className="badge badge-paga">Ok</span>
 }
 
-// Estoque das bebidas (só Administrador): posição atual, movimentações manuais e histórico
+// estoque das bebidas (so administrador): posicao atual, movimentacoes manuais e historico
 function EstoquePage() {
   const mostrarToast = useToast()
   const [bebidas, setBebidas] = useState<Produto[] | null>(null)

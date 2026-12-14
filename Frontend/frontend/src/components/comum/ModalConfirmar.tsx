@@ -4,7 +4,7 @@ import Modal from './Modal'
 interface Props {
   titulo: string
   mensagem: ReactNode
-  perigo?: boolean // botão vermelho para ações como "Desativar"
+  perigo?: boolean // botao vermelho para acoes como "desativar"
   aoConfirmar: () => Promise<void>
   aoFechar: () => void
 }

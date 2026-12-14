@@ -6,12 +6,12 @@ import AcessoNegadoPage from '../pages/AcessoNegadoPage'
 
 interface Props {
   children: ReactNode
-  // Se informado, só esses perfis entram. Sem a lista, basta estar logado.
+  // se informado, so esses perfis entram. sem a lista, basta estar logado.
   perfis?: Perfil[]
 }
 
-// "Porteiro" das telas. Isso só melhora a experiência:
-// a proteção de verdade está no backend, que devolve 401/403.
+// "porteiro" das telas. isso so melhora a experiencia:
+// a protecao de verdade esta no backend, que devolve 401/403.
 function ProtectedRoute({ children, perfis }: Props) {
   const { user } = useAuth()
 

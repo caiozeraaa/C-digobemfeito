@@ -1,4 +1,4 @@
-// A tabela usuarios substituiu a antiga funcionario: quem usa o sistema é um usuário com um perfil.
+// a tabela usuarios substituiu a antiga funcionario: quem usa o sistema e um usuario com um perfil.
 public class Usuario
 {
     public int Id { get; set; }

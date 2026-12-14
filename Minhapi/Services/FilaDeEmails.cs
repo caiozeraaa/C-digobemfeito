@@ -7,10 +7,10 @@ public interface IFilaDeEmails
     void Enfileirar(MensagemEmail mensagem);
 }
 
-// Fila de e-mails da venda, enviada em segundo plano.
-// Por quê: falar com o Gmail leva 1 a 3 segundos. Se o envio fosse dentro do "Pagar",
-// o caixa ficaria esperando, e uma falha no Gmail derrubaria a venda. Aqui o Pagar só
-// coloca a mensagem na fila (instantâneo) e este serviço envia depois, registrando erro no log.
+// fila de e-mails da venda, enviada em segundo plano.
+// por que: falar com o gmail leva 1 a 3 segundos. se o envio fosse dentro do "pagar",
+// o caixa ficaria esperando, e uma falha no gmail derrubaria a venda. aqui o pagar so
+// coloca a mensagem na fila (instantaneo) e este servico envia depois, registrando erro no log.
 public class FilaDeEmails : BackgroundService, IFilaDeEmails
 {
     private readonly Channel<MensagemEmail> _canal = Channel.CreateUnbounded<MensagemEmail>();
@@ -35,7 +35,7 @@ public class FilaDeEmails : BackgroundService, IFilaDeEmails
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Só log: a venda já foi gravada e continua valendo
+                // so log: a venda ja foi gravada e continua valendo
                 _logger.LogError(ex, "Falha ao enviar e-mail para {Para} ({Assunto}).", mensagem.Para, mensagem.Assunto);
             }
         }

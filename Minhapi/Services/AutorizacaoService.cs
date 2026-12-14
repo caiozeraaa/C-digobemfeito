@@ -5,14 +5,14 @@ namespace Minhaapi.Services;
 
 public interface IAutorizacaoService
 {
-    // Confere e-mail e senha de um Administrador e devolve o id dele (quem autorizou)
+    // confere e-mail e senha de um administrador e devolve o id dele (quem autorizou)
     int ValidarAdministrador(string? email, string? senha);
 }
 
-// Autorização do Administrador para ações sensíveis (remover item depois do Receber,
+// autorizacao do administrador para acoes sensiveis (remover item depois do receber,
 // cancelar atendimento com itens, estornar).
-// Por que no servidor e na MESMA requisição: se o front conferisse a senha e depois mandasse
-// "autorizado = true", qualquer um poderia mandar esse "true" direto para a API.
+// por que no servidor e na mesma requisicao: se o front conferisse a senha e depois mandasse
+// "autorizado = true", qualquer um poderia mandar esse "true" direto para a api.
 public class AutorizacaoService : IAutorizacaoService
 {
     private readonly IUsuarioRepository _usuarios;
@@ -21,7 +21,7 @@ public class AutorizacaoService : IAutorizacaoService
 
     public int ValidarAdministrador(string? email, string? senha)
     {
-        // Mesma mensagem para todos os casos: não revela se o e-mail existe ou se só a senha está errada
+        // mesma mensagem para todos os casos: nao revela se o e-mail existe ou se so a senha esta errada
         const string negado = "Autorização negada: e-mail ou senha do Administrador incorretos.";
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(senha))

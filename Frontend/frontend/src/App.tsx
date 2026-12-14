@@ -28,7 +28,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
 
-            {/* Telas internas: exigem login e usam o menu lateral */}
+            {/* telas internas: exigem login e usam o menu lateral */}
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route path="/painel" element={<ProtectedRoute perfis={['Administrador']}><PainelPage /></ProtectedRoute>} />
               <Route path="/atendimento" element={<AtendimentoPage />} />

@@ -1,4 +1,4 @@
-/* Tela de login (visual do protótipo) */
+/* tela de login (visual do prototipo) */
 @keyframes subir { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .85; } 100% { transform: translateY(-260px); opacity: 0; } }
 
 .login-pagina { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
@@ -8,7 +8,7 @@
     var(--carvao); }
 .login-shell { display: grid; grid-template-columns: 1.05fr 1fr; max-width: 940px; width: 100%; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 100px rgba(0, 0, 0, .5); animation: fadeUp .5s both; }
 
-/* Lado esquerdo: marca com as "brasas" subindo */
+/* lado esquerdo: marca com as "brasas" subindo */
 .login-brand { position: relative; overflow: hidden; background: linear-gradient(160deg, #2A211B, #1F1B18 70%); color: #fff; padding: 44px 38px; display: flex; flex-direction: column; gap: 16px; }
 .login-brand::after { content: ''; position: absolute; inset: 0; background: radial-gradient(500px 300px at 85% 15%, rgba(249, 115, 22, .22), transparent 60%); pointer-events: none; }
 .login-brand i { position: absolute; bottom: -12px; width: 9px; height: 9px; border-radius: 50%; background: #F97316; filter: blur(1px); opacity: 0; animation: subir 7s linear infinite; }
@@ -27,13 +27,13 @@
 .brand-lista svg { color: #F97316; flex-shrink: 0; }
 .brand-versao { margin-top: auto; color: #8B8178; font-size: 12px; position: relative; z-index: 1; }
 
-/* Lado direito: formulário */
+/* lado direito: formulario */
 .login-cartao { background: #fff; padding: 38px 36px; display: flex; flex-direction: column; justify-content: center; }
 .login-topo { margin-bottom: 18px; }
 .login-topo h2 { margin: 0; font-size: 23px; font-weight: 800; }
 .login-topo p { margin: 4px 0 0; color: var(--suave); font-size: 13.5px; }
 
-/* Caixa de credenciais de teste: só aparece em desenvolvimento */
+/* caixa de credenciais de teste: so aparece em desenvolvimento */
 .demo-box { background: linear-gradient(135deg, #FAF6F0, #FDF9F4); border: 1.5px dashed #DBCDBE; border-radius: 14px; padding: 14px; margin-top: 18px; font-size: 13.5px; }
 .creds { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .cred-card { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1.5px solid #E7DDD1; border-radius: 12px; background: #fff; cursor: pointer; font-family: var(--fonte-texto); text-align: left; transition: border-color .15s, transform .12s, box-shadow .15s; }
@@ -55,6 +55,6 @@
   .login-cartao { padding: 28px 20px; }
 }
 
-/* 2FA: campo do código de 6 dígitos (protótipo) */
+/* 2fa: campo do codigo de 6 digitos (prototipo) */
 .input-codigo input { letter-spacing: 8px; font-size: 22px; text-align: center; font-weight: 700; }
 .codigo-info { font-size: 13px; margin: -4px 0 12px; }

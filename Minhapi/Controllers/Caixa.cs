@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Minhaapi.models;
 using Minhaapi.Services;
 
-// Caixa (gaveta): Caixa e Administrador operam (abrir, sangria, suprimento, fechar).
-// Ver valores (histórico e detalhe com esperado) é só do Administrador.
+// caixa (gaveta): caixa e administrador operam (abrir, sangria, suprimento, fechar).
+// ver valores (historico e detalhe com esperado) e so do administrador.
 [ApiController]
 [Route("api/caixas")]
 [Authorize]
@@ -26,7 +26,7 @@ public class CaixaController : ControllerBase
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
-    // GET /api/caixas/atual → situação do caixa aberto, SEM o esperado (fechamento cego)
+    // get /api/caixas/atual → situacao do caixa aberto, sem o esperado (fechamento cego)
     [HttpGet("atual")]
     public IActionResult Atual() => Executar(() => _service.Atual());
 
@@ -39,11 +39,11 @@ public class CaixaController : ControllerBase
     [HttpPost("atual/suprimentos")]
     public IActionResult Suprimento([FromBody] MovimentoCaixaRequest req) => Executar(() => _service.Suprimento(req, UsuarioId));
 
-    // Fechamento cego: recebe o valor contado e SÓ ENTÃO devolve esperado e diferença
+    // fechamento cego: recebe o valor contado e so entao devolve esperado e diferenca
     [HttpPost("atual/fechar")]
     public IActionResult Fechar([FromBody] FecharCaixaRequest req) => Executar(() => _service.Fechar(req, UsuarioId));
 
-    // GET /api/caixas?de=2026-11-06&ate=2026-12-05 → histórico com valores
+    // get /api/caixas?de=2026-11-06&ate=2026-12-05 → historico com valores
     [Authorize(Roles = Perfis.Administrador)]
     [HttpGet]
     public IActionResult Listar([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate) => Executar(() => _service.Listar(de, ate));

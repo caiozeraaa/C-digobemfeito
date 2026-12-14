@@ -8,12 +8,12 @@ public static class StatusCaixa
 
 public static class TiposMovimentoCaixa
 {
-    public const string Sangria = "Sangria";       // dinheiro que SAI da gaveta (ex.: levar ao cofre)
-    public const string Suprimento = "Suprimento"; // dinheiro que ENTRA na gaveta (ex.: mais troco)
+    public const string Sangria = "Sangria";       // dinheiro que sai da gaveta (ex.: levar ao cofre)
+    public const string Suprimento = "Suprimento"; // dinheiro que entra na gaveta (ex.: mais troco)
 }
 
-// O caixa (a gaveta) de um turno. Só pode existir UM aberto por vez (seção 4.5).
-// O dia operacional é a data da abertura: um caixa que passa da meia-noite continua no mesmo dia.
+// o caixa (a gaveta) de um turno. so pode existir um aberto por vez (secao 4.5).
+// o dia operacional e a data da abertura: um caixa que passa da meia-noite continua no mesmo dia.
 public class Caixa
 {
     public int Id { get; set; }
@@ -23,7 +23,7 @@ public class Caixa
     public int AbertoPorId { get; set; }
     public DateTime AbertoEm { get; set; }
 
-    // Preenchidos no fechamento e nunca recalculados ("congelados")
+    // preenchidos no fechamento e nunca recalculados ("congelados")
     public int? FechadoPorId { get; set; }
     public DateTime? FechadoEm { get; set; }
     public decimal? ValorContado { get; set; }
@@ -39,6 +39,6 @@ public class MovimentoCaixa
     public decimal Valor { get; set; }
     public string Motivo { get; set; } = string.Empty;
     public int UsuarioId { get; set; }
-    public int? AutorizadoPorId { get; set; }          // preenchido quando precisou do Administrador
+    public int? AutorizadoPorId { get; set; }          // preenchido quando precisou do administrador
     public DateTime CriadoEm { get; set; }
 }

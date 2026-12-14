@@ -11,7 +11,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
-// Lê o usuário salvo. Um login antigo, de antes dos perfis, é descartado
+// le o usuario salvo. um login antigo, de antes dos perfis, e descartado
 // para a pessoa entrar de novo e receber um token com o perfil.
 function lerUsuarioSalvo(): AuthUser | null {
   const salvo = localStorage.getItem('auth')
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isAuthenticated: user !== null,
-        // Só para esconder menus e botões. Quem garante a segurança é o backend (403).
+        // so para esconder menus e botoes. quem garante a seguranca e o backend (403).
         isAdmin: user?.perfil === 'Administrador',
         login,
         logout,

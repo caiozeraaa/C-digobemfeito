@@ -6,7 +6,7 @@ using Minhaapi.Services;
 
 [ApiController]
 [Route("api/produtos")]
-[Authorize] // listar: qualquer usuário logado (o Caixa precisa dos produtos no atendimento)
+[Authorize] // listar: qualquer usuario logado (o caixa precisa dos produtos no atendimento)
 public class ProdutoController : ControllerBase
 {
     private readonly IProdutoService _service;
@@ -18,15 +18,15 @@ public class ProdutoController : ControllerBase
         _exportacao = exportacao;
     }
 
-    // GET /api/produtos?categoria=Bebida&apenasAtivos=true
-    // Id do usuário logado (do token): quem cadastrou fica no histórico de estoque
+    // get /api/produtos?categoria=bebida&apenasativos=true
+    // id do usuario logado (do token): quem cadastrou fica no historico de estoque
     private int UsuarioId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet]
     public IActionResult Listar([FromQuery] string? categoria, [FromQuery] bool apenasAtivos = false)
         => Ok(_service.Listar(categoria, apenasAtivos));
 
-    // GET /api/produtos/exportar?categoria=&apenasAtivos=&formato=csv|xlsx  (com o estoque; só Administrador)
+    // get /api/produtos/exportar?categoria=&apenasativos=&formato=csv|xlsx  (com o estoque; so administrador)
     [Authorize(Roles = Perfis.Administrador)]
     [HttpGet("exportar")]
     public IActionResult Exportar([FromQuery] string? categoria, [FromQuery] bool apenasAtivos, [FromQuery] string? formato)
@@ -46,7 +46,7 @@ public class ProdutoController : ControllerBase
         return produto == null ? NotFound(new { message = "Produto não encontrado." }) : Ok(produto);
     }
 
-    [Authorize(Roles = Perfis.Administrador)] // cadastro de produtos: só o Administrador
+    [Authorize(Roles = Perfis.Administrador)] // cadastro de produtos: so o administrador
     [HttpPost]
     public IActionResult Criar([FromBody] ProdutoRequest req)
     {
@@ -67,7 +67,7 @@ public class ProdutoController : ControllerBase
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
-    // Não existe DELETE: produto vendido fica no histórico, então só desativa/reativa
+    // nao existe delete: produto vendido fica no historico, entao so desativa/reativa
     [Authorize(Roles = Perfis.Administrador)]
     [HttpPatch("{id}/ativo")]
     public IActionResult AlterarAtivo(int id, [FromBody] AlterarAtivoRequest req)
@@ -79,7 +79,7 @@ public class ProdutoController : ControllerBase
 
     [Authorize(Roles = Perfis.Administrador)]
     [HttpPost("{id}/foto")]
-    [RequestSizeLimit(6 * 1024 * 1024)] // um pouco acima dos 5 MB, para o FotoService dar a mensagem certa
+    [RequestSizeLimit(6 * 1024 * 1024)] // um pouco acima dos 5 mb, para o fotoservice dar a mensagem certa
     public async Task<IActionResult> EnviarFoto(int id, IFormFile? arquivo)
     {
         if (arquivo == null || arquivo.Length == 0)

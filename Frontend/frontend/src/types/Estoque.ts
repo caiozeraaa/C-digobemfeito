@@ -14,11 +14,11 @@ export interface MovimentacaoEstoque {
   estoqueDepois: number
   motivo: string | null
   usuario: string | null
-  venda: string | null // "#012 de 05/12" nas automáticas
+  venda: string | null // "#012 de 05/12" nas automaticas
   criadoEm: string
 }
 
-// Entrada/Saída: quantas unidades. Ajuste: o estoque CONTADO (a API calcula a diferença).
+// entrada/saida: quantas unidades. ajuste: o estoque contado (a api calcula a diferenca).
 export interface MovimentarEstoqueRequest {
   produtoId: number
   tipo: TipoManual

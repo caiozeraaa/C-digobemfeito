@@ -10,9 +10,9 @@ public interface IPainelService
     (DateOnly De, DateOnly Ate) Intervalo(string? periodo);
 }
 
-// Indicadores do Painel do Dono (seção 4.6).
-// O repositório traz as linhas do período e as somas e agrupamentos são feitos aqui, em C#,
-// com LINQ: fica fácil de ler e conferir. Um mês de vendas cabe tranquilo na memória.
+// indicadores do painel do dono (secao 4.6).
+// o repositorio traz as linhas do periodo e as somas e agrupamentos sao feitos aqui, em c#,
+// com linq: fica facil de ler e conferir. um mes de vendas cabe tranquilo na memoria.
 public class PainelService : IPainelService
 {
     private readonly IPainelRepository _repo;
@@ -26,8 +26,8 @@ public class PainelService : IPainelService
         _caixa = caixa;
     }
 
-    // "hoje" (padrão), "7" ou "30" → primeiro e último dia. Usado também pela exportação das perdas.
-    // "Hoje" é o dia operacional (data do caixa aberto, regra 25), não necessariamente a do relógio
+    // "hoje" (padrao), "7" ou "30" → primeiro e ultimo dia. usado tambem pela exportacao das perdas.
+    // "hoje" e o dia operacional (data do caixa aberto, regra 25), nao necessariamente a do relogio
     public (DateOnly De, DateOnly Ate) Intervalo(string? periodo)
     {
         var hoje = _caixa.DiaOperacional();
@@ -44,7 +44,7 @@ public class PainelService : IPainelService
         var itens = _repo.ItensVendidos(de, hoje);
         var faturamento = pagas.Sum(v => v.Total);
 
-        // O gráfico mostra sempre pelo menos os últimos 7 dias (dias sem venda aparecem com zero)
+        // o grafico mostra sempre pelo menos os ultimos 7 dias (dias sem venda aparecem com zero)
         var inicioGrafico = hoje.AddDays(-(Math.Max(dias, 7) - 1));
         var pagasGrafico = inicioGrafico < de ? _repo.VendasPagas(inicioGrafico, hoje) : pagas;
         var porDia = new List<ValorPorDia>();
@@ -79,14 +79,14 @@ public class PainelService : IPainelService
         };
     }
 
-    // Agrupa pelo nome copiado no item (o nome do produto no momento da venda)
+    // agrupa pelo nome copiado no item (o nome do produto no momento da venda)
     private static List<QuantidadePorNome> AgruparPorNome(IEnumerable<ItemVenda> itens)
         => itens.GroupBy(i => i.NomeProduto)
             .Select(g => new QuantidadePorNome { Nome = g.Key, Quantidade = g.Sum(i => i.Quantidade), Valor = g.Sum(i => i.Subtotal) })
             .OrderByDescending(x => x.Quantidade)
             .ToList();
 
-    // Remoções, cancelamentos e estornos entre dois dias (inclusive). No painel: só hoje.
+    // remocoes, cancelamentos e estornos entre dois dias (inclusive). no painel: so hoje.
     public PerdasDoDia Perdas(DateOnly de, DateOnly ate)
     {
         var inicio = de.ToDateTime(TimeOnly.MinValue);
@@ -96,7 +96,7 @@ public class PainelService : IPainelService
         var canceladas = _repo.CanceladasEntre(inicio, fim);
         var estornos = _repo.EstornosEntre(inicio, fim);
 
-        // Nomes de quem fez e de quem autorizou, numa consulta só
+        // nomes de quem fez e de quem autorizou, numa consulta so
         var ids = removidos.SelectMany(r => new[] { r.Item.RemovidoPorId, r.Item.RemocaoAutorizadaPorId })
             .Concat(canceladas.SelectMany(v => new[] { v.CanceladaPorId, v.CancelamentoAutorizadoPorId }))
             .Concat(estornos.SelectMany(e => new int?[] { e.Estorno.SolicitadoPorId, e.Estorno.AutorizadoPorId }))

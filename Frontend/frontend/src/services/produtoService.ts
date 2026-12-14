@@ -3,13 +3,13 @@ import { baixarArquivo } from './arquivoService'
 import type { Categoria, Produto, ProdutoRequest } from '../types/Produto'
 
 export const produtoService = {
-  // Sem filtros: todos os produtos (ativos e inativos)
+  // sem filtros: todos os produtos (ativos e inativos)
   listar: async (filtro?: { categoria?: Categoria; apenasAtivos?: boolean }): Promise<Produto[]> => {
     const { data } = await api.get<Produto[]>('/produtos', { params: filtro })
     return data
   },
 
-  // Excel ou CSV de todos os produtos, com o estoque (só Administrador)
+  // excel ou csv de todos os produtos, com o estoque (so administrador)
   exportar: (formato: 'csv' | 'xlsx'): Promise<void> =>
     baixarArquivo('/produtos/exportar', { formato }, `produtos.${formato}`),
 
@@ -23,7 +23,7 @@ export const produtoService = {
     return data
   },
 
-  // Não existe excluir: produto com histórico é desativado
+  // nao existe excluir: produto com historico e desativado
   alterarAtivo: async (id: number, ativo: boolean): Promise<Produto> => {
     const { data } = await api.patch<Produto>(`/produtos/${id}/ativo`, { ativo })
     return data
@@ -31,7 +31,7 @@ export const produtoService = {
 
   enviarFoto: async (id: number, arquivo: File): Promise<string> => {
     const formData = new FormData()
-    formData.append('arquivo', arquivo) // mesmo nome do parâmetro no ProdutoController
+    formData.append('arquivo', arquivo) // mesmo nome do parametro no produtocontroller
     const { data } = await api.post<{ fotoUrl: string }>(`/produtos/${id}/foto`, formData)
     return data.fotoUrl
   },

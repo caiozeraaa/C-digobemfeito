@@ -1,6 +1,6 @@
-/* Caixa, Estoque e Configurações */
+/* caixa, estoque e configuracoes */
 
-/* Barra do caixa no topo do Atendimento */
+/* barra do caixa no topo do atendimento */
 .barra-caixa { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-radius: 12px; padding: 8px 14px; margin-bottom: 12px; font-weight: 600; font-size: 14px; }
 .barra-caixa span { display: inline-flex; align-items: center; gap: 8px; }
 .barra-caixa-aberto { background: var(--verde-suave); color: var(--verde); }
@@ -11,15 +11,15 @@
 @media (max-width: 1150px) { .caixa-grade { grid-template-columns: 1fr; } }
 .caixa-grade .rolagem { max-height: 360px; overflow: auto; }
 
-/* Caixa fechado: cartão de abertura */
+/* caixa fechado: cartao de abertura */
 .caixa-abrir { max-width: 460px; padding: 22px; margin-bottom: 14px; }
 .caixa-abrir h2 { margin: 0 0 4px; font-family: var(--fonte-titulo); font-size: 19px; }
 .caixa-abrir p { margin: 0 0 16px; }
 
-/* Valor em destaque no campo de dinheiro */
+/* valor em destaque no campo de dinheiro */
 .campo input.input-dinheiro { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Resultado do fechamento: esperado × contado */
+/* resultado do fechamento: esperado × contado */
 .resultado-caixa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .resultado-caixa > div { border: 1px solid var(--borda); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
 .resultado-caixa strong { font-size: 18px; font-variant-numeric: tabular-nums; font-family: var(--fonte-titulo); }
@@ -34,7 +34,7 @@
 .valor-pos { color: var(--verde); font-weight: 700; }
 .valor-neg { color: var(--vermelho); font-weight: 700; }
 
-/* Configurações */
+/* configuracoes */
 .config-lista { max-width: 640px; }
 .config-item { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 18px; border-bottom: 1px solid var(--borda); }
 .config-item:last-of-type { border-bottom: none; }

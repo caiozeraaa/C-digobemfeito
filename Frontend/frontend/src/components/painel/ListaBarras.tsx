@@ -1,7 +1,7 @@
 import { formatarMoeda } from '../../utils/formatadores'
 import type { QuantidadePorNome } from '../../types/Painel'
 
-// Lista com barra proporcional (ex.: bebidas por tipo)
+// lista com barra proporcional (ex.: bebidas por tipo)
 function ListaBarras({ dados, unidade = 'un.' }: { dados: QuantidadePorNome[]; unidade?: string }) {
   const maior = Math.max(1, ...dados.map((d) => d.quantidade))
   return (

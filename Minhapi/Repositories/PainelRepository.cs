@@ -15,7 +15,7 @@ public interface IPainelRepository
     List<(Estorno Estorno, Venda Venda)> EstornosEntre(DateTime inicio, DateTime fim);
 }
 
-// Consultas do Painel do Dono. Todas só LEEM (AsNoTracking).
+// consultas do painel do dono. todas so leem (asnotracking).
 public class PainelRepository : IPainelRepository
 {
     private readonly AppDbContext _db;
@@ -27,7 +27,7 @@ public class PainelRepository : IPainelRepository
             .Where(v => v.Status == StatusVenda.Paga && v.DataOperacional >= de && v.DataOperacional <= ate)
             .ToList();
 
-    // Itens não removidos das vendas pagas do período
+    // itens nao removidos das vendas pagas do periodo
     public List<ItemVenda> ItensVendidos(DateOnly de, DateOnly ate)
         => _db.ItensVenda.AsNoTracking()
             .Where(i => !i.Removido && _db.Vendas.Any(v => v.Id == i.VendaId && v.Status == StatusVenda.Paga

@@ -1,7 +1,7 @@
 export interface Cliente {
   id: number
   nome: string
-  telefone: string // só dígitos (a máscara é aplicada na tela)
+  telefone: string // so digitos (a mascara e aplicada na tela)
   email: string | null
   cpf: string | null
   cep: string | null

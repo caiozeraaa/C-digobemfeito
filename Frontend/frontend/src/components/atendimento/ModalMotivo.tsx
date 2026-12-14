@@ -6,17 +6,17 @@ import type { Autorizacao } from '../../types/Venda'
 interface Props {
   titulo: string
   resumo: ReactNode
-  // true: motivo obrigatório + e-mail e senha do Administrador (conferidos pela API)
+  // true: motivo obrigatorio + e-mail e senha do administrador (conferidos pela api)
   exigeAutorizacao: boolean
   sugestoes?: string[]
-  extra?: ReactNode // ex.: a opção "devolver bebidas ao estoque" do estorno
+  extra?: ReactNode // ex.: a opcao "devolver bebidas ao estoque" do estorno
   textoConfirmar?: string
   aoConfirmar: (dados: Autorizacao) => Promise<void>
   aoFechar: () => void
 }
 
-// Usado para remover item, cancelar atendimento e estornar venda.
-// A senha digitada vai junto com a ação, na mesma requisição, e não fica guardada em lugar nenhum.
+// usado para remover item, cancelar atendimento e estornar venda.
+// a senha digitada vai junto com a acao, na mesma requisicao, e nao fica guardada em lugar nenhum.
 function ModalMotivo({ titulo, resumo, exigeAutorizacao, sugestoes = ['Erro de lançamento', 'Cliente desistiu', 'Cortesia'], extra, textoConfirmar = 'Confirmar', aoConfirmar, aoFechar }: Props) {
   const [motivo, setMotivo] = useState('')
   const [email, setEmail] = useState('')

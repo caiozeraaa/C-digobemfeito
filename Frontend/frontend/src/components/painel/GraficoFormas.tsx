@@ -3,9 +3,9 @@ import { formatarMoeda } from '../../utils/formatadores'
 import { rotuloForma } from '../../types/Venda'
 import type { ValorPorForma } from '../../types/Painel'
 
-const CORES = ['#F97316', '#B45309', '#15803D', '#57534E', '#1D4ED8'] // as mesmas do protótipo
+const CORES = ['#F97316', '#B45309', '#15803D', '#57534E', '#1D4ED8'] // as mesmas do prototipo
 
-// Rosca com o valor recebido por forma de pagamento
+// rosca com o valor recebido por forma de pagamento
 function GraficoFormas({ dados }: { dados: ValorPorForma[] }) {
   const linhas = dados.map((d) => ({ ...d, rotulo: rotuloForma(d.forma) }))
   return (

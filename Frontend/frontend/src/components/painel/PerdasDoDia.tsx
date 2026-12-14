@@ -2,7 +2,7 @@ import { Vazio } from '../comum/Estados'
 import { formatarHora, formatarMoeda } from '../../utils/formatadores'
 import type { Painel } from '../../types/Painel'
 
-// "Perdas de hoje": o que saiu do caixa ou da conta hoje, e quem fez/autorizou.
+// "perdas de hoje": o que saiu do caixa ou da conta hoje, e quem fez/autorizou.
 function PerdasDoDia({ perdas }: { perdas: Painel['perdasHoje'] }) {
   return (
     <div className="cartao perdas">

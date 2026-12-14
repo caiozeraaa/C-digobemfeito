@@ -15,7 +15,7 @@ type ModalAberto =
   | { tipo: 'ativo'; cliente: Cliente }
   | null
 
-// Caixa e Administrador usam esta tela
+// caixa e administrador usam esta tela
 function ClientesPage() {
   const mostrarToast = useToast()
   const [busca, setBusca] = useState('')
@@ -24,8 +24,8 @@ function ClientesPage() {
   const [recarregar, setRecarregar] = useState(0)
   const [modal, setModal] = useState<ModalAberto>(null)
 
-  // Busca no servidor com "debounce": espera 350 ms sem digitar antes de pedir,
-  // para não mandar uma requisição a cada letra.
+  // busca no servidor com "debounce": espera 350 ms sem digitar antes de pedir,
+  // para nao mandar uma requisicao a cada letra.
   useEffect(() => {
     let ativo = true // descarta respostas de buscas antigas que chegarem atrasadas
     const espera = setTimeout(() => {

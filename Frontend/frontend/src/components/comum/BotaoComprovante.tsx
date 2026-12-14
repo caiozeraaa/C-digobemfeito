@@ -8,7 +8,7 @@ interface Props {
   bloco?: boolean
 }
 
-// Baixa o comprovante da venda em PDF (gerado pela API, com o token do usuário)
+// baixa o comprovante da venda em pdf (gerado pela api, com o token do usuario)
 function BotaoComprovante({ vendaId, bloco }: Props) {
   const mostrarToast = useToast()
   const [gerando, setGerando] = useState(false)

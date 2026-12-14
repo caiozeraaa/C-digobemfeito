@@ -8,7 +8,7 @@ interface Props {
   aoFechar: () => void
 }
 
-// F2/F3 abre este modal com o campo da ficha já focado: digita a ficha e Enter.
+// f2/f3 abre este modal com o campo da ficha ja focado: digita a ficha e enter.
 function ModalNovoAtendimento({ fichaObrigatoria, aoConfirmar, aoFechar }: Props) {
   const [ficha, setFicha] = useState('')
   const [erro, setErro] = useState<string | null>(null)

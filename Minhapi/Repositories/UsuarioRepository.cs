@@ -1,7 +1,7 @@
 using Minhaapi.Data;
 using Minhaapi.Repositories;
 
-// Reescrito com EF Core (antes era SQL manual com MySqlConnector).
+// reescrito com ef core (antes era sql manual com mysqlconnector).
 public class UsuarioRepository : IUsuarioRepository
 {
     private readonly AppDbContext _db;

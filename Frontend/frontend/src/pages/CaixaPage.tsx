@@ -16,7 +16,7 @@ import '../styles/caixa.css'
 
 type ModalAberto = 'Sangria' | 'Suprimento' | 'fechar' | null
 
-// Caixa do dia (os dois perfis). O operador NÃO vê o total esperado da gaveta (fechamento cego).
+// caixa do dia (os dois perfis). o operador nao ve o total esperado da gaveta (fechamento cego).
 function CaixaPage() {
   const { isAdmin } = useAuth()
   const mostrarToast = useToast()
@@ -48,7 +48,7 @@ function CaixaPage() {
       mostrarToast('Caixa aberto. Bom trabalho!')
     } catch (err) {
       setErroAbrir(mensagemDeErro(err))
-      setRecarregar((n) => n + 1) // alguém pode ter aberto antes: mostra a situação real
+      setRecarregar((n) => n + 1) // alguem pode ter aberto antes: mostra a situacao real
     } finally {
       setAbrindo(false)
     }

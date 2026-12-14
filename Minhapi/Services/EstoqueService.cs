@@ -12,9 +12,9 @@ public interface IEstoqueService
     List<MovimentacaoEstoqueResponse> Historico(int? produtoId, DateOnly? de, DateOnly? ate);
 }
 
-// Toda mudança de estoque passa por aqui e deixa uma linha no histórico (regra 23).
-// As automáticas (venda e devolução) rodam DENTRO da transação do atendimento: se a venda
-// falhar, a baixa e o histórico voltam juntos.
+// toda mudanca de estoque passa por aqui e deixa uma linha no historico (regra 23).
+// as automaticas (venda e devolucao) rodam dentro da transacao do atendimento: se a venda
+// falhar, a baixa e o historico voltam juntos.
 public class EstoqueService : IEstoqueService
 {
     private const int QuantidadeMaxima = 10000;
@@ -28,11 +28,11 @@ public class EstoqueService : IEstoqueService
         _estoque = estoque;
     }
 
-    // ---------- Automáticas (chamadas pelo VendaService) ----------
+    // ---------- automaticas (chamadas pelo vendaservice) ----------
 
     public bool BaixarPorVenda(int produtoId, int quantidade, bool permitirNegativo, int usuarioId, int vendaId)
     {
-        // A baixa continua atômica (UPDATE ... WHERE estoque >= q); só depois lemos como ficou
+        // a baixa continua atomica (update ... where estoque >= q); so depois lemos como ficou
         if (!_produtos.BaixarEstoque(produtoId, quantidade, permitirNegativo)) return false;
         Registrar(produtoId, TiposMovimentacaoEstoque.Venda, -quantidade, null, usuarioId, vendaId);
         return true;
@@ -44,7 +44,7 @@ public class EstoqueService : IEstoqueService
         Registrar(produtoId, TiposMovimentacaoEstoque.Devolucao, quantidade, motivo, usuarioId, vendaId);
     }
 
-    // Bebida recém-cadastrada: o estoque informado no cadastro vira a primeira "Entrada"
+    // bebida recem-cadastrada: o estoque informado no cadastro vira a primeira "entrada"
     public void RegistrarEstoqueInicial(Produto bebida, int usuarioId)
     {
         if (bebida.Categoria != Categorias.Bebida || (bebida.Estoque ?? 0) <= 0) return;
@@ -56,7 +56,7 @@ public class EstoqueService : IEstoqueService
         _estoque.Salvar();
     }
 
-    // ---------- Manuais (só Administrador) ----------
+    // ---------- manuais (so administrador) ----------
 
     public MovimentacaoEstoqueResponse Movimentar(MovimentarEstoqueRequest req, int usuarioId)
     {
@@ -70,7 +70,7 @@ public class EstoqueService : IEstoqueService
             throw new ArgumentException($"A quantidade deve ser de {minimo} a {QuantidadeMaxima}.");
 
         using var transacao = _estoque.IniciarTransacao();
-        // Trava a bebida: ninguém vende nem movimenta no meio da conta "atual → novo"
+        // trava a bebida: ninguem vende nem movimenta no meio da conta "atual → novo"
         var produto = _produtos.TravarProduto(req.ProdutoId);
         if (produto == null || produto.Categoria != Categorias.Bebida)
             throw new ArgumentException("Só bebidas têm controle de estoque.");
@@ -80,7 +80,7 @@ public class EstoqueService : IEstoqueService
         {
             TiposMovimentacaoEstoque.Entrada => atual + req.Quantidade,
             TiposMovimentacaoEstoque.Saida => atual - req.Quantidade,
-            _ => req.Quantidade, // Ajuste: o estoque passa a ser o contado
+            _ => req.Quantidade, // ajuste: o estoque passa a ser o contado
         };
         if (novo < 0)
             throw new RegraDeNegocioException($"Saída maior que o estoque de {produto.Nome} ({atual}).");
@@ -103,7 +103,7 @@ public class EstoqueService : IEstoqueService
         return _estoque.Listar(produtoId, inicio, fim, 500);
     }
 
-    // estoqueDepois: nas manuais já sabemos; nas automáticas lemos do banco depois do UPDATE
+    // estoquedepois: nas manuais ja sabemos; nas automaticas lemos do banco depois do update
     private MovimentacaoEstoque Registrar(int produtoId, string tipo, int quantidade, string? motivo, int usuarioId, int? vendaId, int? estoqueDepois = null)
     {
         var movimentacao = new MovimentacaoEstoque

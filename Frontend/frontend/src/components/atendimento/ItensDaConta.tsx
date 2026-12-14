@@ -4,12 +4,12 @@ import type { ItemVenda } from '../../types/Venda'
 
 interface Props {
   itens: ItemVenda[]
-  aoRemover?: (item: ItemVenda) => void // sem esta função, a lista é só leitura (tela de Vendas)
+  aoRemover?: (item: ItemVenda) => void // sem esta funcao, a lista e so leitura (tela de vendas)
   desabilitado?: boolean
 }
 
-// Lista os itens com cada proteína extra logo abaixo da sua refeição.
-// Itens removidos continuam aparecendo, riscados, com o motivo e quem autorizou.
+// lista os itens com cada proteina extra logo abaixo da sua refeicao.
+// itens removidos continuam aparecendo, riscados, com o motivo e quem autorizou.
 function ItensDaConta({ itens, aoRemover, desabilitado }: Props) {
   if (itens.length === 0) return <Vazio texto="Nenhum item lançado." />
 
@@ -40,7 +40,7 @@ function ItensDaConta({ itens, aoRemover, desabilitado }: Props) {
             </div>
           </div>
           <div className="item-valor">{formatarMoeda(i.subtotal)}</div>
-          {/* A proteína extra sai junto com a refeição: não tem botão próprio */}
+          {/* a proteina extra sai junto com a refeicao: nao tem botao proprio */}
           {aoRemover && !i.removido && i.itemPaiId === null && (
             <button type="button" className="btn-icone btn-remover" aria-label={`Remover ${i.nome}`} disabled={desabilitado} onClick={() => aoRemover(i)}>✕</button>
           )}

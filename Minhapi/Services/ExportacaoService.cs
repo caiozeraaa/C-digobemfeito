@@ -5,7 +5,7 @@ using Minhaapi.Repositories;
 
 namespace Minhaapi.Services;
 
-// Arquivo pronto para download: o controller só devolve isto com File(...)
+// arquivo pronto para download: o controller so devolve isto com file(...)
 public record ArquivoExportado(byte[] Conteudo, string NomeArquivo, string TipoConteudo = TiposArquivo.Csv);
 
 public static class TiposArquivo
@@ -22,9 +22,9 @@ public interface IExportacaoService
     ArquivoExportado Produtos(string? categoria, bool apenasAtivos, string? formato);
 }
 
-// Exportação em CSV no formato que o Excel em português abre direto (seção Fase 6):
-// separador ";" (a vírgula já é o separador decimal no Brasil), decimais com vírgula
-// e BOM UTF-8 (sem ele o Excel abre "Refeição" como "RefeiÃ§Ã£o").
+// exportacao em csv no formato que o excel em portugues abre direto (secao fase 6):
+// separador ";" (a virgula ja e o separador decimal no brasil), decimais com virgula
+// e bom utf-8 (sem ele o excel abre "refeicao" como "refeia§a£o").
 public class ExportacaoService : IExportacaoService
 {
     private readonly IVendaService _vendas;
@@ -43,7 +43,7 @@ public class ExportacaoService : IExportacaoService
         _excel = excel;
     }
 
-    // ?formato=csv (padrão, como antes) ou ?formato=xlsx (Excel)
+    // ?formato=csv (padrao, como antes) ou ?formato=xlsx (excel)
     private static bool EhExcel(string? formato) => formato?.Trim().ToLowerInvariant() switch
     {
         null or "" or "csv" => false,
@@ -54,11 +54,11 @@ public class ExportacaoService : IExportacaoService
     public ArquivoExportado Vendas(FiltroVendas filtro, string? formato = null)
     {
         var excel = EhExcel(formato);
-        filtro.Limite = null; // a tela mostra até 300; o arquivo leva o período inteiro
+        filtro.Limite = null; // a tela mostra ate 300; o arquivo leva o periodo inteiro
         var vendas = _vendas.Listar(filtro).OrderBy(v => v.AbertaEm).ToList();
         var nome = $"vendas_{filtro.De:yyyy-MM-dd}_a_{filtro.Ate:yyyy-MM-dd}";
 
-        // Listar já preencheu De/Ate quando vieram vazios (padrão: hoje)
+        // listar ja preencheu de/ate quando vieram vazios (padrao: hoje)
         if (excel)
             return new ArquivoExportado(_excel.Vendas(vendas, filtro.De!.Value, filtro.Ate!.Value), nome + ".xlsx", TiposArquivo.Xlsx);
 
@@ -138,7 +138,7 @@ public class ExportacaoService : IExportacaoService
     }
 }
 
-// Monta o texto do CSV linha a linha
+// monta o texto do csv linha a linha
 public class GeradorCsv
 {
     private static readonly CultureInfo PtBr = new("pt-BR");
@@ -147,12 +147,12 @@ public class GeradorCsv
     public void Linha(params string?[] campos)
         => _texto.Append(string.Join(';', campos.Select(Escapar))).Append("\r\n");
 
-    // 37.5m → "37,50" (sem "R$" e sem ponto de milhar, para o Excel tratar como número)
+    // 37.5m → "37,50" (sem "r$" e sem ponto de milhar, para o excel tratar como numero)
     public static string? Dinheiro(decimal? valor) => valor?.ToString("0.00", PtBr);
 
-    // Campo com ; aspas ou quebra de linha vai entre aspas, e aspas internas viram "" (regra do CSV).
-    // Campo começando com = + - @ ganha um ' na frente: assim o Excel não executa como fórmula
-    // um texto digitado pelo usuário (motivo, nome do cliente).
+    // campo com ; aspas ou quebra de linha vai entre aspas, e aspas internas viram "" (regra do csv).
+    // campo comecando com = + - @ ganha um ' na frente: assim o excel nao executa como formula
+    // um texto digitado pelo usuario (motivo, nome do cliente).
     private static string Escapar(string? campo)
     {
         if (string.IsNullOrEmpty(campo)) return string.Empty;
@@ -162,7 +162,7 @@ public class GeradorCsv
             : campo;
     }
 
-    // UTF-8 COM BOM: os 3 bytes EF BB BF no início avisam o Excel que o arquivo é UTF-8
+    // utf-8 com bom: os 3 bytes ef bb bf no inicio avisam o excel que o arquivo e utf-8
     public byte[] ParaBytes()
     {
         var utf8ComBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);

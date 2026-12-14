@@ -9,7 +9,7 @@ public class ClienteRepository : IClienteRepository
 
     public ClienteRepository(AppDbContext context) => _context = context;
 
-    // Busca por nome, e-mail, telefone ou CPF. A busca é feita no banco (não traz todos para filtrar na tela).
+    // busca por nome, e-mail, telefone ou cpf. a busca e feita no banco (nao traz todos para filtrar na tela).
     public List<Cliente> Listar(string? busca, bool apenasAtivos)
     {
         var consulta = _context.Clientes.AsNoTracking().AsQueryable();
@@ -21,8 +21,8 @@ public class ClienteRepository : IClienteRepository
         {
             var texto = busca.Trim();
             var digitos = new string(texto.Where(char.IsDigit).ToArray());
-            // Telefone ou CPF só quando o texto tem apenas dígitos e símbolos de máscara: "(11) 98888-1234", "123.456.789-00".
-            // Qualquer outro texto (ex.: um e-mail com números, "joao2@gmail.com") procura no nome e no e-mail.
+            // telefone ou cpf so quando o texto tem apenas digitos e simbolos de mascara: "(11) 98888-1234", "123.456.789-00".
+            // qualquer outro texto (ex.: um e-mail com numeros, "joao2@gmail.com") procura no nome e no e-mail.
             var pareceNumero = digitos.Length > 0 && texto.All(ch => char.IsDigit(ch) || " ()-./".Contains(ch));
             consulta = pareceNumero
                 ? consulta.Where(c => c.Telefone.Contains(digitos) || (c.Cpf != null && c.Cpf.Contains(digitos)))

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Fontes instaladas pelo npm: a tela não depende da internet no dia da apresentação
+// fontes instaladas pelo npm: a tela nao depende da internet no dia da apresentacao
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
