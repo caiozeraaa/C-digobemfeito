@@ -5,8 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Porta fixa: o CORS da API libera só http://localhost:5173.
-    // Com strictPort, se a 5173 estiver ocupada o Vite avisa em vez de pular para a 5174.
+    // porta fixa: o cors da api libera so http://localhost:5173.
+    // com strictport, se a 5173 estiver ocupada o vite avisa em vez de pular para a 5174.
     port: 5173,
     strictPort: true,
   },
